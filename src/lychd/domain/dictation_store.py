@@ -1,0 +1,307 @@
+"""Private dictation retention port and effect-free, process-local test fixture.
+
+Only the PostgreSQL implementation supplies durable custody. Audio is never part
+of a returned record. Deletion clears content, keeping an owner/id fence only
+until UUIDv7 admission closes. Neither a retained claim nor a read grants dispatch.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Protocol
+from uuid import UUID
+
+from lychd.domain.dictation import (
+    MAX_AUDIO_BYTES,
+    DictationAttemptIdentity,
+    DictationCorrection,
+    DictationCorrectionRequest,
+    DictationError,
+    DictationModel,
+    DictationProfile,
+    DictationRequest,
+    DictationResult,
+    decode_audio,
+    validate_new_attempt_time,
+)
+from lychd.domain.speech_probe import content_digest
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+
+
+@dataclass(frozen=True)
+class DictationRecord:
+    """Internal metadata projection: digest survival is not audio availability."""
+
+    identity: DictationAttemptIdentity | None
+    result: DictationResult | None
+    created_at: datetime
+    expires_at: datetime
+    audio_expires_at: datetime
+    deleted: bool
+    audio_available: bool
+
+
+@dataclass(frozen=True)
+class DictationClaim:
+    """Dispatch is true only on an acknowledged fresh claim, never on replay."""
+
+    dispatch: bool
+    record: DictationRecord
+
+
+class DictationStore(Protocol):
+    async def claim(
+        self, identity: DictationAttemptIdentity, audio: bytes, now: datetime, profile: DictationProfile,
+    ) -> DictationClaim: ...
+
+    async def settle(
+        self, identity: DictationAttemptIdentity, result: DictationResult, now: datetime,
+    ) -> DictationResult | None: ...
+
+    async def get_result(self, owner: str, attempt_id: UUID, now: datetime) -> DictationResult | None: ...
+
+    async def correct(
+        self, owner: str, request: DictationCorrectionRequest, now: datetime,
+    ) -> DictationCorrection: ...
+
+    async def list_corrections(self, owner: str, now: datetime) -> tuple[DictationCorrection, ...]: ...
+
+    async def delete(self, owner: str, attempt_id: UUID, now: datetime) -> bool: ...
+
+    async def purge(self, now: datetime) -> None: ...
+
+
+class StoredDictationContent(DictationModel):
+    """Closed private storage encoding; erased entirely for a tombstone."""
+
+    identity: DictationAttemptIdentity
+    result: DictationResult
+    correction: DictationCorrection | None = None
+    settled: bool = False
+
+
+@dataclass(frozen=True)
+class DictationEntry:
+    """Adapter state; raw bytes are write-only for durable adapter reads."""
+
+    attempt_id: UUID
+    created_at: datetime
+    expires_at: datetime
+    audio_expires_at: datetime
+    tombstone_until: datetime
+    content: StoredDictationContent | None
+    raw_present: bool = False
+    raw_audio: bytes | None = field(default=None, repr=False, compare=False)
+
+    def project(self, now: datetime) -> DictationRecord:
+        return DictationRecord(
+            identity=None if self.content is None else self.content.identity,
+            result=None if self.content is None else self.content.result,
+            created_at=self.created_at,
+            expires_at=self.expires_at,
+            audio_expires_at=self.audio_expires_at,
+            deleted=self.content is None,
+            audio_available=self.raw_present and now < self.audio_expires_at,
+        )
+
+
+def validate_store_time(now: datetime) -> None:
+    if now.tzinfo is None or now.utcoffset() is None:
+        msg = "Dictation custody requires aware server time."
+        raise ValueError(msg)
+
+
+def purge_entries(entries: dict[UUID, DictationEntry], now: datetime) -> None:
+    """Pure bounded lifecycle transition shared by both store implementations."""
+    validate_store_time(now)
+    for attempt_id, entry in tuple(entries.items()):
+        if entry.content is not None and now >= entry.expires_at:
+            entry = replace(entry, content=None, raw_present=False, raw_audio=None)
+        if entry.raw_present and now >= entry.audio_expires_at:
+            entry = replace(entry, raw_present=False, raw_audio=None)
+        # UUID admission includes the exact upper bound, so keep its fence then.
+        if entry.content is None and now > entry.tombstone_until:
+            del entries[attempt_id]
+        else:
+            entries[attempt_id] = entry
+
+
+class DictationStoreOperations:
+    """Common lifecycle algebra; adapters supply one atomic owner transaction."""
+
+    @asynccontextmanager
+    async def _records(self, owner: str) -> AsyncIterator[dict[UUID, DictationEntry]]:
+        raise NotImplementedError
+        yield {}  # pragma: no cover - async contextmanager protocol
+
+    def _current_time(self, supplied: datetime) -> datetime:
+        """Memory fixtures use supplied time; durable adapters own a fresh clock."""
+        return supplied
+
+    @asynccontextmanager
+    async def _working(self, owner: str, now: datetime) -> AsyncIterator[tuple[dict[UUID, DictationEntry], datetime]]:
+        validate_store_time(now)
+        if not isinstance(owner, str) or not 1 <= len(owner) <= 256:
+            msg = "Invalid dictation owner."
+            raise ValueError(msg)
+        async with self._records(owner) as entries:
+            now = self._current_time(now)
+            validate_store_time(now)
+            purge_entries(entries, now)
+            yield entries, now
+
+    async def claim(
+        self, identity: DictationAttemptIdentity, audio: bytes, now: datetime, profile: DictationProfile,
+    ) -> DictationClaim:
+        identity = DictationAttemptIdentity.model_validate(identity.model_dump())
+        profile = DictationProfile.model_validate(profile.model_dump())
+        if identity.language not in profile.transcriber_binding.model.languages:
+            raise DictationError("language_unavailable")
+        if type(audio) is not bytes or len(audio) > MAX_AUDIO_BYTES:
+            raise DictationError("invalid_audio")
+        decode_audio(DictationRequest(
+            attempt_id=identity.attempt_id, audio_base64=base64.b64encode(audio).decode("ascii"),
+            language=identity.language,
+        ))
+        if content_digest(audio) != identity.source_digest or profile.digest != identity.profile_digest:
+            raise DictationError("replay_conflict")
+        async with self._working(identity.owner, now) as (entries, now):
+            previous = entries.get(identity.attempt_id)
+            if previous is not None:
+                if previous.content is None:
+                    raise DictationError("expired")
+                if previous.content.identity != identity:
+                    raise DictationError("replay_conflict")
+                claim = DictationClaim(False, previous.project(now))
+            else:
+                validate_new_attempt_time(identity.attempt_id, now)
+                if len(entries) >= profile.max_records_per_owner:
+                    raise DictationError("capacity")
+                result = DictationResult(
+                    attempt_id=identity.attempt_id, status="unknown", source_digest=identity.source_digest,
+                    profile_digest=identity.profile_digest, language=identity.language, reason="outcome_unknown",
+                )
+                entry = DictationEntry(
+                    attempt_id=identity.attempt_id, created_at=now,
+                    expires_at=now + timedelta(seconds=profile.retention_seconds),
+                    audio_expires_at=now + timedelta(seconds=profile.raw_audio_retention_seconds),
+                    tombstone_until=datetime.fromtimestamp((identity.attempt_id.int >> 80) / 1000, UTC)
+                    + timedelta(seconds=300),
+                    content=StoredDictationContent(identity=identity, result=result),
+                    raw_present=profile.raw_audio_retention_seconds > 0,
+                    raw_audio=audio if profile.raw_audio_retention_seconds > 0 else None,
+                )
+                entries[identity.attempt_id] = entry
+                claim = DictationClaim(True, entry.project(now))
+        if self._current_time(now) >= claim.record.expires_at:
+            raise DictationError("expired")
+        return claim
+
+    async def settle(
+        self, identity: DictationAttemptIdentity, result: DictationResult, now: datetime,
+    ) -> DictationResult | None:
+        identity = DictationAttemptIdentity.model_validate(identity.model_dump())
+        result = DictationResult.model_validate(result.model_dump())
+        if (
+            result.attempt_id != identity.attempt_id or result.source_digest != identity.source_digest
+            or result.profile_digest != identity.profile_digest or result.language != identity.language
+        ):
+            raise DictationError("replay_conflict")
+        async with self._working(identity.owner, now) as (entries, now):
+            entry = entries.get(identity.attempt_id)
+            if entry is None or entry.content is None:
+                settled = None
+            elif entry.content.identity != identity:
+                raise DictationError("replay_conflict")
+            elif entry.content.settled:
+                settled = entry.content.result
+            else:
+                entries[identity.attempt_id] = replace(
+                    entry, content=StoredDictationContent(identity=identity, result=result, settled=True),
+                )
+                settled = result
+        if entry is not None and self._current_time(now) >= entry.expires_at:
+            return None
+        return settled
+
+    async def get_result(self, owner: str, attempt_id: UUID, now: datetime) -> DictationResult | None:
+        async with self._working(owner, now) as (entries, now):
+            entry = entries.get(attempt_id)
+            result = None if entry is None or entry.content is None else entry.content.result
+        if entry is not None and self._current_time(now) >= entry.expires_at:
+            return None
+        return result
+
+    async def correct(
+        self, owner: str, request: DictationCorrectionRequest, now: datetime,
+    ) -> DictationCorrection:
+        request = DictationCorrectionRequest.model_validate(request.model_dump())
+        async with self._working(owner, now) as (entries, now):
+            entry = entries.get(request.attempt_id)
+            if entry is None or entry.content is None or entry.content.result.status != "transcribed":
+                raise DictationError("expired")
+            content = entry.content
+            original = content.result.original_text
+            assert original is not None
+            correction = DictationCorrection(
+                attempt_id=request.attempt_id, source_digest=content.identity.source_digest,
+                profile_digest=content.identity.profile_digest, language=content.identity.language,
+                original_text=original, final_text=request.final_text,
+                created_at=now if content.correction is None else content.correction.created_at,
+                expires_at=entry.expires_at,
+            )
+            entries[request.attempt_id] = replace(entry, content=content.model_copy(update={"correction": correction}))
+        if self._current_time(now) >= correction.expires_at:
+            raise DictationError("expired")
+        return correction
+
+    async def list_corrections(self, owner: str, now: datetime) -> tuple[DictationCorrection, ...]:
+        async with self._working(owner, now) as (entries, now):
+            corrections = tuple(
+                entry.content.correction for entry in sorted(entries.values(), key=lambda item: item.created_at)
+                if entry.content is not None and entry.content.correction is not None
+            )
+        current = self._current_time(now)
+        return tuple(correction for correction in corrections if current < correction.expires_at)
+
+    async def delete(self, owner: str, attempt_id: UUID, now: datetime) -> bool:
+        async with self._working(owner, now) as (entries, now):
+            entry = entries.get(attempt_id)
+            deleted = entry is not None and entry.content is not None
+            if deleted:
+                assert entry is not None
+                entries[attempt_id] = replace(entry, content=None, raw_present=False, raw_audio=None)
+                purge_entries(entries, now)
+        return deleted
+
+
+class MemoryDictationStore(DictationStoreOperations):
+    """Test-only memory equivalent; no restart or physical erasure claims."""
+
+    def __init__(self) -> None:
+        self._entries: dict[str, dict[UUID, DictationEntry]] = {}
+        self._lock = asyncio.Lock()
+
+    @asynccontextmanager
+    async def _records(self, owner: str) -> AsyncIterator[dict[UUID, DictationEntry]]:
+        async with self._lock:
+            working = self._entries.get(owner, {}).copy()
+            yield working
+            if working:
+                self._entries[owner] = working
+            else:
+                self._entries.pop(owner, None)
+
+    async def purge(self, now: datetime) -> None:
+        validate_store_time(now)
+        async with self._lock:
+            for owner, entries in tuple(self._entries.items()):
+                purge_entries(entries, now)
+                if not entries:
+                    del self._entries[owner]
