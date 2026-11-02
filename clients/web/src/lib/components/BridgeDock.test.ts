@@ -8,6 +8,31 @@ const children = createRawSnippet(() => ({ render: () => '<div><button type="but
 beforeEach(() => { vi.stubGlobal("PointerEvent", MouseEvent); vi.stubGlobal("innerWidth", 1280); localStorage.clear(); vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false }))); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
+it("uses a normal main in narrow full focus without trapping keys or changing saved dock layout", async () => {
+  vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true })));
+  localStorage.setItem(bridgeDockStorageKey, JSON.stringify({ width: 536, side: "right", open: false }));
+  const view = render(BridgeDock, { children, focused: true });
+  await act(() => Promise.resolve());
+  const draft = screen.getByLabelText("Retained draft");
+  expect(screen.getByRole("main").id).toBe("altar-main");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("separator")).toBeNull();
+  expect(screen.queryByRole("button", { name: /Bridge/ })).toBeNull();
+  draft.focus();
+  const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+  window.dispatchEvent(escape);
+  expect(escape.defaultPrevented).toBe(false);
+  const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+  window.dispatchEvent(tab);
+  expect(tab.defaultPrevented).toBe(false);
+  expect(document.activeElement).toBe(draft);
+  expect(JSON.parse(localStorage.getItem(bridgeDockStorageKey)!)).toEqual({ width: 536, side: "right", open: false });
+  await view.rerender({ children, focused: false });
+  expect(screen.getByRole("button", { name: "Expand Bridge" })).toBeTruthy();
+  expect(document.querySelector("textarea")).toBe(draft);
+  view.unmount();
+});
+
 it("bounds keyboard width, switches sides, and stores layout fields only", async () => {
   const view = render(BridgeDock, { children });
   const separator = screen.getByRole("separator", { name: "Bridge width" });
