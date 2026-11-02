@@ -3,7 +3,7 @@
   import { page } from "$app/state";
   import { resolve } from "$app/paths";
   import { navigationId, orbReturnHref } from "$lib/navigation/instruments";
-  import { getContext, onDestroy, tick, untrack } from "svelte";
+  import { getContext, onDestroy, onMount, tick, untrack } from "svelte";
   import { SvelteMap, SvelteSet } from "svelte/reactivity";
 
   import {
@@ -32,6 +32,8 @@
   import { atlasHref } from "$lib/atlas/navigation";
   import { bridgeWorkspaceKey, createBridgeWorkspace, type BridgeWorkspace } from "$lib/bridge/workspace.svelte";
   import { delegationStatusLabel } from "$lib/delegation/presentation";
+  import { bridgePinsLimit, bridgePinsStorageKey, parsePinnedConversations, togglePinnedConversation } from "$lib/bridge/pins";
+  import AltarIcon from "./AltarIcon.svelte";
 
   let {
     sessionId,
@@ -48,6 +50,30 @@
   const bridgeParams = $derived(new URLSearchParams(bridgeSearch));
   let snapshot = $state<BridgeSnapshot | null>(null);
   const work = getContext<BridgeWorkspace | undefined>(bridgeWorkspaceKey) ?? createBridgeWorkspace();
+  let pins = $state.raw<readonly string[]>([]);
+  let pinNotice = $state("");
+  let compactHistory = $state(false);
+  onMount(() => {
+    try { pins = parsePinnedConversations(localStorage.getItem(bridgePinsStorageKey)); }
+    catch { /* Pinning remains available for this tab when storage is unavailable. */ }
+    const media = window.matchMedia?.("(max-width: 48rem)");
+    compactHistory = media?.matches ?? false;
+    const changed = (event: MediaQueryListEvent) => { compactHistory = event.matches; };
+    media?.addEventListener?.("change", changed);
+    return () => media?.removeEventListener?.("change", changed);
+  });
+  function togglePin(id: string) {
+    const next = togglePinnedConversation(pins, id);
+    if (next === pins) { pinNotice = `You can pin up to ${bridgePinsLimit} conversations. Unpin one first.`; return; }
+    const returnFocus = document.activeElement?.id === `bridge-pin-${id}`;
+    pins = next;
+    pinNotice = "";
+    try { localStorage.setItem(bridgePinsStorageKey, JSON.stringify(next)); }
+    catch { pinNotice = "Pins are kept for this tab; browser storage is unavailable."; }
+    if (returnFocus) void tick().then(() => {
+      if (!destroyed) (document.getElementById(`bridge-pin-${id}`) ?? document.querySelector<HTMLButtonElement>(".new-seance"))?.focus({ preventScroll: true });
+    });
+  }
   const observedSettlements = new Map(work.settlements);
   let projectHint = $derived.by(() => {
     const id = bridgeParams.get("project");
@@ -122,6 +148,13 @@
   }
 
   let selected = $derived(choosing ? null : snapshot?.session ?? null);
+  const sessionMetadata = $derived(new Map([
+    ...(snapshot?.sessions ?? []).map((session) => [session.id, session] as const),
+    ...(selected ? [[selected.id, selected] as const] : [])
+  ]));
+  const visiblePins = $derived(pins.filter((id) => !attentionOnly || (sessionMetadata.get(id)?.pending_count ?? 0) > 0));
+  const recentSessions = $derived((snapshot?.sessions ?? []).filter((session) =>
+    !pins.includes(session.id) && (!attentionOnly || (session.pending_count ?? 0) > 0)));
   let focusedConsent = $derived(selected && sessionId === selected.id && focusRun && focusConsent && (
     (selected.turns ?? []).some((turn) => turn.run_id === focusRun) ||
     snapshot?.active_runs.some((run) => run.run_id === focusRun && run.session_id === selected.id)
@@ -822,22 +855,35 @@
 </script>
 
 <svelte:head>{#if !embedded}<title>Bridge — LychD</title>{/if}</svelte:head>
-<div class="instrument-deck instrument-deck--bridge" class:instrument-deck--welcome={firstVisit} class:bridge-embedded={embedded}>
-  {#if !firstVisit}
+{#snippet conversationEntry(id: string)}
+  {@const session = sessionMetadata.get(id)}
+  <div class="conversation-row">
+    <a class:current={selected?.id === id} class="seance" href={bridgeHref(id)} onclick={(event) => selectConversation(event, id)} aria-current={selected?.id === id ? "page" : undefined}>
+      <span class="t">{session?.title ?? `Conversation · ${id}`}</span>
+      {#if session?.pending_count}<span class="chip">{session.pending_count} awaiting consent</span>{/if}
+      {#if work.pending.has(id)}<span class="chip">Offering unresolved</span>{:else if work.refused.has(id)}<span class="chip">Refused offering</span>{:else if work.drafts.has(id)}<span class="chip">Draft</span>{/if}
+      {#if !session}<span class="m">Details not loaded</span>{/if}
+    </a>
+    <button id={`bridge-pin-${id}`} class="pin-conversation" type="button" aria-label={`${pins.includes(id) ? "Unpin" : "Pin"} conversation: ${session?.title ?? id}`} aria-pressed={pins.includes(id)} onclick={() => togglePin(id)} title={pins.includes(id) ? "Unpin conversation" : "Pin conversation"}><AltarIcon name="pin" size={16} /></button>
+  </div>
+{/snippet}
+<div class="instrument-deck instrument-deck--bridge" class:instrument-deck--welcome={firstVisit && pins.length === 0} class:bridge-embedded={embedded}>
+  {#if !firstVisit || pins.length > 0}
   <aside class="bridge-rail" aria-label="Conversation history">
-    <details class="conversation-list" open={!embedded}>
+    <details class="conversation-list" open={!embedded && !compactHistory}>
       <summary>Conversations</summary>
     <button class="rune-btn new-seance" type="button" disabled={creatingSession} aria-busy={creatingSession} onclick={createSession}>✦ &nbsp;{creatingSession ? "Opening…" : "New Séance"}</button>
     <nav aria-label="Conversations">
+    <h2 class="archive-label">Pinned</h2>
+    {#each visiblePins as id (id)}{@render conversationEntry(id)}{:else}<p class="rail-empty">No pinned conversations.</p>{/each}
+    {#if selected && !pins.includes(selected.id) && !snapshot?.sessions.some((session) => session.id === selected.id)}
+      <h2 class="archive-label">Selected conversation</h2>
+      {@render conversationEntry(selected.id)}
+    {/if}
+    <h2 class="archive-label">Recent conversations</h2>
+    <p class="archive-order">Newest created first</p>
     {#if snapshot?.sessions.length}
-      {#each snapshot.sessions.filter((session) => !attentionOnly || (session.pending_count ?? 0) > 0) as session (session.id)}
-        <a class:current={selected?.id === session.id} class="seance" href={bridgeHref(session.id)} onclick={(event) => selectConversation(event, session.id)} aria-current={selected?.id === session.id ? "page" : undefined}>
-          <span class="t">{session.title}</span>
-          {#if session.pending_count}<span class="chip">{session.pending_count} awaiting consent</span>{/if}
-          {#if work.pending.has(session.id)}<span class="chip">Offering unresolved</span>{:else if work.refused.has(session.id)}<span class="chip">Refused offering</span>{:else if work.drafts.has(session.id)}<span class="chip">Draft</span>{/if}
-          <span class="m glyph">{new Date(session.created_at).toLocaleString()}</span>
-        </a>
-      {/each}
+      {#each recentSessions as session (session.id)}{@render conversationEntry(session.id)}{/each}
     {:else if !loading && !error}
       <p class="glyph rail-empty">No séance yet — open one to speak.</p>
     {/if}
@@ -847,6 +893,7 @@
       </button>
     {/if}
     {#if sessionsError}<p class="turn__fault" role="status">{sessionsError}</p>{/if}
+    {#if pinNotice}<p class="rail-empty" role="status">{pinNotice}</p>{/if}
     </nav>
     </details>
   </aside>
@@ -1086,7 +1133,7 @@
 </div>
 
 <style>
-  .instrument-deck--bridge { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 0; padding: 0; min-height: 0; background: var(--color-void); }
+  .instrument-deck--bridge { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0; padding: 0; min-height: 0; height: 100%; overflow: hidden; background: var(--color-void); }
   .instrument-deck--welcome { grid-template-columns: minmax(0, 1fr); }
   .bridge-rail { width: auto; min-width: 0; padding: 1.25rem .85rem; border-right: 1px solid var(--color-engraving); overflow-y: auto; }
   .conversation-list { width: 100%; }
@@ -1094,10 +1141,16 @@
   summary::marker { color: var(--color-rune-dim); }
   .conversation-list > summary { margin-bottom: .65rem; color: var(--color-bone); font-family: var(--font-rune); font-size: var(--text-lg); }
   .conversation-list nav { display: flex; flex-direction: column; gap: .4rem; margin-top: 1rem; }
+  .archive-label { margin: 1rem 0 .15rem; font: 600 var(--text-xs)/1.4 var(--font-body); color: var(--color-parchment); }
+  .archive-order, .rail-empty { color: var(--color-ash); font-size: var(--text-xs); line-height: 1.5; }
+  .conversation-row { display: grid; grid-template-columns: minmax(0, 1fr) 2.25rem; align-items: center; gap: .15rem; }
+  .pin-conversation { display: grid; place-items: center; min-height: 2.25rem; border: 0; border-radius: var(--radius-glyph); color: var(--color-ash); background: transparent; cursor: pointer; }
+  .pin-conversation:hover { color: var(--color-bone); background: var(--color-tertiary); }
+  .pin-conversation[aria-pressed="true"] { color: var(--color-accent); }
   .new-seance { min-height: 2.75rem; box-shadow: none; }
-  .seance { min-width: 0; padding: .85rem .75rem; border-radius: var(--radius-rune); overflow-wrap: anywhere; }
+  .seance { min-width: 0; padding: .55rem .5rem; border-radius: var(--radius-rune); overflow-wrap: anywhere; }
   .seance.current { border-color: transparent; border-left: 2px solid var(--color-rune); box-shadow: none; }
-  .seance .t { font-size: var(--text-base); margin-bottom: .35rem; }
+  .seance .t { font-size: var(--text-sm); margin-bottom: .15rem; }
   .seance .m { font-family: var(--font-body); }
   .seance .chip { margin: .2rem .2rem .2rem 0; white-space: normal; }
   .bridge-thread { min-height: 0; }
@@ -1173,19 +1226,27 @@
   .bridge-embedded .turn__body { font-size: var(--text-base); line-height: 1.6; }
   .bridge-embedded .turn--user .turn__body { background: var(--color-grimoire); }
   @media (max-width: 48rem) {
-    .instrument-deck--bridge { grid-template-columns: minmax(0, 1fr); }
-    .bridge-rail { display: block; padding: .4rem 1rem; border-right: 0; border-bottom: 1px solid var(--color-engraving); overflow: visible; }
+    .instrument-deck--bridge { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .bridge-rail { display: block; max-height: 35dvh; padding: 0 .85rem; border-right: 0; border-bottom: 1px solid var(--color-engraving); overflow: auto; }
     .conversation-list > summary { margin: 0; }
     .conversation-list nav { max-height: 12rem; overflow-y: auto; margin-top: .5rem; }
     .new-seance { width: 100%; }
-    .bridge-heading { align-items: flex-start; flex-direction: column; gap: .5rem; padding-top: 1rem; }
-    .seance-details { width: 100%; }
+    .bridge-thread { overflow: auto; }
+    .bridge-heading { align-items: flex-start; gap: .35rem; padding: .5rem .85rem; }
+    .bridge-heading h1 { font-size: 1.25rem; }
+    .conversation-title { margin-top: .25rem; font-size: var(--text-xs); }
+    .seance-details { max-width: 45%; }
     .seance-details summary { white-space: normal; }
     .seance-details .kv { position: static; width: 100%; grid-template-columns: minmax(0, .7fr) minmax(0, 1fr); }
-    .thread-scroll { padding-top: 1.2rem; }
-    .composer { flex-wrap: wrap; }
-    .composer textarea { flex-basis: 100%; width: 100%; }
-    .composer .rune-btn { margin-left: auto; }
+    .thread-scroll { min-height: 4rem; padding: .75rem; }
+    .public-sources, .project-details { padding-inline: .85rem; }
+    .public-sources summary, .project-details summary, .seance-details summary { min-height: 2rem; padding-block: .35rem; }
+    .composer-area { padding: .5rem .85rem; }
+    .composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; padding: .45rem; }
+    .composer textarea { width: 100%; min-height: 3rem; }
+    .composer .rune-btn { min-width: 3.5rem; margin-left: 0; }
+    .composer-label { margin-bottom: .3rem; }
+    .composer-footer { margin-top: .35rem; gap: .2rem .5rem; }
     .turn--user { max-width: 95%; }
   }
 </style>
