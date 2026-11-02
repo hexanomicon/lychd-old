@@ -9,6 +9,7 @@ from litestar.data_extractors import RequestExtractorField, ResponseExtractorFie
 from pydantic import Field, SecretStr, ValidationInfo, field_validator, model_validator
 
 from lychd.config.settings.section import SettingsSection
+from lychd.domain.dictation import DictationProfile
 from lychd.system.secret_names import validate_podman_secret_name
 
 QUEUE_NAMES = frozenset({"runs", "rites"})
@@ -115,6 +116,8 @@ class WebSettings(SettingsSection):
         return validate_local_access_password(value) if value is not None else None
 
     debug: bool = False
+    dictation: DictationProfile | None = None
+    """Explicit already-running CPU transcription binding; omission disables fresh dictation."""
     name: str = "lychd"
     image: str = "ghcr.io/hexanomicon/lychd:latest"
     allowed_cors_origins: list[str] = Field(default_factory=list)
