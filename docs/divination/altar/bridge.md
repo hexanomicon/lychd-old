@@ -9,7 +9,13 @@ Use Bridge to offer an Intent and stay with the answer as you inspect other Alta
 applications. Its session, or séance, holds the continuing conversation. Each admitted turn opens
 its own [Circle](circle.md), whose Run lets you follow that one request through to its result.
 
-Open it with the **« / »** control at the work area's edge. New layouts start on the left;
+Choose **Bridge** in the top navigation for a full-focus conversation page, with **Pinned** and
+**Recent conversations** beside the thread. The dock's **Full focus** link opens the same selected
+conversation. Pins stay in this browser and store only session identities; an older unloaded pin
+shows its identity until its metadata is supplied. Use **Load more conversations** for older
+archive pages. The order follows creation time, not last activity.
+
+Open the side panel with the **« / »** control at the work area's edge. New layouts start on the left;
 a saved side is preserved. Resize its divider, choose the left or right side,
 or collapse it while retaining the conversation. Ordinary instrument navigation does not destroy
 the selected session, its live reconstruction or a later draft. On a narrow window, the panel is
