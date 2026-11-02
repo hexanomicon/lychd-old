@@ -70,6 +70,8 @@ if TYPE_CHECKING:
     from lychd.domain.cortex.ledger import RunLedger
     from lychd.domain.delegation.ports import DelegatedAgentRuntime
     from lychd.domain.delegation.routing import DelegatedRuntimeBinding
+    from lychd.domain.dictation_service import DictationService
+    from lychd.domain.dictation_lexicon_service import DictationLexiconService
     from lychd.domain.orchestration.actuator import RuntimeActuator
     from lychd.domain.orchestration.containment import SoftActivationGuard
     from lychd.domain.scout.authority import ScoutHostAuthorizer
@@ -97,6 +99,8 @@ class AltarServices:
     fragments: FragmentRegistry
     bridge_sessions: SessionStorePort
     atlas: AtlasStorePort
+    dictation: DictationService
+    dictation_lexicon: DictationLexiconService
     consents: ConsentLedger
     tickets: TicketStore
     swap_requests: SwapRequestLedger
@@ -126,7 +130,7 @@ class AltarServices:
                 await self.scout.contain_all()
             except BaseException as exc:  # noqa: BLE001 - retain containment uncertainty
                 failures.append(exc)
-        for close in (self.tickets.aclose, self.bus.aclose):
+        for close in (self.dictation.aclose, self.tickets.aclose, self.bus.aclose):
             try:
                 await close()
             except BaseException as exc:  # noqa: BLE001 - drain every owner and preserve cancellation
