@@ -1201,13 +1201,21 @@ ADR 15's bounded operator-palette contract is design law, not delivered configur
 
 **State:** Partial
 
-**Proved now:** The shared masthead provides icon-and-label instrument navigation, an
+**Proved now:** The shared masthead provides independent Canvas, Atlas, Bridge, Orb, Loom and
+Nexus icon-and-label destinations, with a board icon for Canvas and map icon for Atlas, plus an
 Applications menu reachable by hover, click, or keyboard. A persistent work-area edge chevron
 opens or collapses Bridge; new layouts start on the left while valid saved sides remain. One
 ordinary conversation stays mounted across work navigation and collapse, retaining exact-session
 drafts, unresolved offering identity, and live subscriptions. Explicit Bridge URLs still select
 session, Project, Run, and consent focus. Investigation and public-note applications keep their
-separate composition.
+separate composition. Ordinary `/bridge` and exact-session URLs open full focus: the same
+mounted conversation fills the work area, with one accessible main and no dock modal or resize
+controls. Full focus leaves saved dock preferences intact. The rail separates browser-local pinned
+identities from recent server-supplied sessions. Bridge is the first masthead entry, immediately
+before Atlas. Leaving full chat for a wide work view reveals the same mounted conversation as a
+sidebar without replacing saved openness; narrow work views retain their edge/modal treatment.
+Off-page pins need no speculative thread reads.
+Pins retain IDs only, at most 32, and carry no session or admission authority.
 
 The dock supports left/right placement, bounded pointer/keyboard resizing, and layout-only local
 preferences. Wide windows allocate space beside it; narrow windows provide modal focus
@@ -1443,6 +1451,14 @@ unknown outcome's UUID, and navigation guards protect in-flight or unresolved ad
 accidental discard.
 
 Capability disclosures show served health, warmth, and reason independently of the compact chip.
+The native ownership map and equivalent grouped list share selected-object properties. Stable
+namespaced IDs distinguish Animators, managed capabilities, Portals and delegated runtime pools;
+edges show only supplied managed capability ownership. Exact planned Animator evictions and
+launches are labeled on matching objects while full plan identities remain textual. Map/List,
+selection, pan and zoom do not admit a transition or replace a request identity. Properties follow
+fresh snapshots; missing selections remain unavailable, stale observations lose active emphasis,
+and current-authority refusal removes protected projections while preserving local unresolved
+request identities. Only the bounded map/list preference enters browser storage.
 Preview loading belongs to its target, and closing the preview fences late responses. Full
 uncertain request identities remain visible; selecting another preview preserves the previous
 ticket. Containment and no-op conditions explicitly disable the transition action.
@@ -1450,12 +1466,15 @@ ticket. Containment and no-op conditions explicitly disable the transition actio
 **Boundary — Not yet:** Only request admission is durable. Transition observations lack a durable
 owner, complete history, cross-process projection, restart recovery, and production-browser
 receipt. Durable admission prevents duplicate launch, but a lost ticket cannot prove the outcome
-or resume safely; retry refuses to relaunch it.
+or resume safely; retry refuses to relaunch it. The ownership view supplies no GPU/VRAM or physical
+topology measurement and no configuration editor.
 
 **Evidence**
 
 - **Source:** [Nexus controller](https://github.com/hexanomicon/lychd/blob/main/src/lychd/interface/web/nexus.py)
 - **Verification:** [Nexus tests](https://github.com/hexanomicon/lychd/blob/main/tests/web/test_nexus.py) and [client transition tests](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/components/NexusView.test.ts)
+- **Source:** [Native ownership map](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/components/NexusMap.svelte), [typed projection](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/nexus/map.ts), and [selected properties](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/components/NexusProperties.svelte)
+- **Verification:** [Projection identity/impact tests](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/nexus/map.test.ts) and [native camera/selection tests](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/components/NexusMap.test.ts)
 - **Law:** [Frontend](./adr/15-frontend.md)
 
 ### Loom workflow instrument {#loom-workflow-views}
