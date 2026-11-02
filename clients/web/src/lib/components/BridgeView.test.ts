@@ -43,6 +43,7 @@ import {
 } from "$lib/api/client";
 import { bridgeWorkspaceKey, createBridgeWorkspace } from "$lib/bridge/workspace.svelte";
 import BridgeView from "./BridgeView.svelte";
+import { bridgePinsStorageKey } from "$lib/bridge/pins";
 
 const createdAt = "2026-07-28T00:00:00Z";
 const failedStreamNotice = "This Run failed. The text shown here is not a completed answer.";
@@ -196,6 +197,7 @@ function latestRunListener() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
   mockPage.state = {};
   mockPage.url = new URL("http://localhost/bridge");
   getSnapshotMock.mockImplementation(async (sessionId) =>
@@ -205,6 +207,51 @@ beforeEach(() => {
   getSessionsMock.mockReset();
   listenMock.mockImplementation(() => vi.fn());
   cancelMock.mockResolvedValue(cancelledProjection());
+});
+
+describe("Bridge pinned conversation rail", () => {
+  it("keeps pins separate from recent conversations, survives remount and stores no titles or drafts", async () => {
+    const view = render(BridgeView, { sessionId: "session-a" });
+    const composer = await screen.findByRole("textbox", { name: "Message" });
+    await fireEvent.input(composer, { target: { value: "private draft" } });
+    const pin = screen.getByRole("button", { name: "Pin conversation: Séance B" });
+    pin.focus();
+    await fireEvent.click(pin);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Unpin conversation: Séance B" }));
+    expect(JSON.parse(localStorage.getItem(bridgePinsStorageKey)!)).toEqual(["session-b"]);
+    const nav = screen.getByRole("navigation", { name: "Conversations" });
+    expect(within(nav).getAllByRole("link").map((link) => link.querySelector(".t")?.textContent)).toEqual(["Séance B", "Séance A"]);
+    expect(screen.getByLabelText("Message")).toBe(composer);
+    expect(sendMock).not.toHaveBeenCalled();
+    expect(getSnapshotMock).toHaveBeenCalledTimes(1);
+    view.unmount();
+    const next = render(BridgeView, { sessionId: "session-a" });
+    expect(await screen.findByRole("button", { name: "Unpin conversation: Séance B" })).toBeTruthy();
+    await fireEvent.click(screen.getByRole("button", { name: "Unpin conversation: Séance B" }));
+    expect(localStorage.getItem(bridgePinsStorageKey)).toBe("[]");
+    next.unmount();
+  });
+
+  it("shows unloaded pins as identity links and permits pinning an off-page selection without extra reads", async () => {
+    localStorage.setItem(bridgePinsStorageKey, JSON.stringify(["older-unloaded"]));
+    const response = snapshot("session-b");
+    getSnapshotMock.mockResolvedValue({ ...response, sessions: [response.sessions[0]!] });
+    const view = render(BridgeView, { sessionId: "session-b" });
+    await screen.findByLabelText("Message");
+    expect(screen.getByRole("link", { name: /Conversation · older-unloaded/ }).getAttribute("href")).toBe("/bridge/older-unloaded");
+    expect(screen.getByText("Selected conversation")).toBeTruthy();
+    await fireEvent.click(screen.getByRole("button", { name: "Pin conversation: Séance B" }));
+    expect(screen.queryByText("Selected conversation")).toBeNull();
+    expect(JSON.parse(localStorage.getItem(bridgePinsStorageKey)!)).toEqual(["older-unloaded", "session-b"]);
+    expect(getSnapshotMock).toHaveBeenCalledTimes(1);
+    expect(getSessionsMock).not.toHaveBeenCalled();
+    expect(sendMock).not.toHaveBeenCalled();
+    const unloadedPin = screen.getByRole("button", { name: "Unpin conversation: older-unloaded" });
+    unloadedPin.focus();
+    await fireEvent.click(unloadedPin);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /New Séance/ }));
+    view.unmount();
+  });
 });
 
 afterEach(() => {

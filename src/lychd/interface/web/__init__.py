@@ -8,6 +8,8 @@ from lychd.interface.web.archive_derivation import ArchiveDerivationController
 from lychd.interface.web.archive_semantic import ArchiveSemanticController
 from lychd.interface.web.atlas import AtlasController
 from lychd.interface.web.bridge import BridgeController
+from lychd.interface.web.dictation import DictationController
+from lychd.interface.web.dictation_lexicon import DictationLexiconController
 from lychd.interface.web.canvas import CanvasController
 from lychd.interface.web.loom import LoomController
 from lychd.interface.web.nexus import NexusController
@@ -20,6 +22,8 @@ __all__ = [
     "ArchiveSemanticController",
     "AtlasController",
     "BridgeController",
+    "DictationController",
+    "DictationLexiconController",
     "CanvasController",
     "LoomController",
     "NexusController",
