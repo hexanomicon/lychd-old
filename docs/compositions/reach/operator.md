@@ -822,7 +822,13 @@ still yield partial evidence, never reconstructed quotation text. The explicit s
 `[omitted]` distinguishes gaps from authored source words and counts toward the same projection budget.
 That balanced mode remains the default for ordinary explanations. An explicit request to give
 quotations selects `complete_quotes`; explicitly shortened quotations or quotation summaries retain
-balanced mode. The current request owns this choice, never source text or the model's focus.
+balanced mode. For an elliptical continuation, frozen pre-planning `request_goals` can retain
+the resolved quotation requirement through both document acquisition and synthesis. This fallback
+recognizes a conservative positive English quotation-output phrase; incidental quotation mentions,
+source-reading goals, negated outputs and uncertain wording abstain. An explicit
+quotation operation in the current question takes precedence over those goals. Plans, focus,
+source text and raw earlier messages cannot select that preservation mode by themselves.
+This depends on faithful task interpretation; it does not prove the goals covered every request.
 Complete mode reserves intact quotation bodies, their section identity and authored attribution
 before distributing remaining space to explanation. A quotation that cannot fit remains omitted
 with explicit gaps. For that mode, synthesis, review and correction require the requested visible

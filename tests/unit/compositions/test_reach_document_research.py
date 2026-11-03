@@ -14,6 +14,7 @@ from lychd.compositions.reach.documents import (
     read_research_document,
     research_document_catalogue,
     research_document_matches,
+    research_projection_mode,
     search_documents,
     verify_corpus,
 )
@@ -36,6 +37,63 @@ def corpus_for(*documents: tuple[str, str]) -> PublicCorpus:
         ),
     )
     return verify_corpus(manifest, contents)
+
+
+@pytest.mark.parametrize(
+    ("question", "goals", "expected"),
+    [
+        ("Please finish that.", ("Give all full quotations from the selected week.",), "complete_quotes"),
+        ("ROADMAP.md", ("Give the full quotes and methods.",), "complete_quotes"),
+        ("Please finish that.", (), "balanced"),
+        ("Explain the next method.", ("Explain its practical purpose.",), "balanced"),
+        ("Shorten the quotations.", ("Give full quotations.",), "balanced"),
+        ("Summarize the quotes.", ("Give full quotations.",), "balanced"),
+        ("Give full quotations.", ("Summarize the quotes.",), "complete_quotes"),
+        (
+            "Summarize them and explain their purpose.",
+            ("Summarize the quotations.", "Explain the purpose of the quotations."),
+            "balanced",
+        ),
+        ("Explain the methods.", ("Explain the methods accompanying the quotations.",), "balanced"),
+        ("Please finish that.", ("Read full quotes from the source.",), "balanced"),
+        ("Please finish that.", ("Do not give quotes.",), "balanced"),
+        ("Please finish that.", ("Include a summary of the quotes.",), "balanced"),
+    ],
+)
+def test_projection_mode_can_resolve_current_task_from_frozen_goals(
+    question: str, goals: tuple[str, ...], expected: str
+) -> None:
+    assert research_projection_mode(question, request_goals=goals) == expected
+
+
+def test_elliptical_quote_read_preserves_selected_scope_and_existing_bounds() -> None:
+    passage = "An exact authored quotation. " * 180
+    text = "# Programme\n## Week 03\n> " + passage + "\n> — Author\n\nPurpose of the method.\n"
+    corpus = corpus_for(("docs/roadmap.md", text))
+    ordinary = read_research_document(corpus, "doc:docs/roadmap.md", question="Finish that", focus="Week 03")
+    resolved = read_research_document(
+        corpus,
+        "doc:docs/roadmap.md",
+        question="Finish that",
+        focus="Week 03",
+        request_goals=("Give the full quote from Week 03.",),
+    )
+    assert len(ordinary.text) == 4000
+    assert passage not in ordinary.text
+    assert passage in resolved.text
+    assert resolved.text == text[resolved.excerpt_start : resolved.excerpt_start + len(resolved.text)]
+    assert resolved.source_digest == ordinary.source_digest
+    assert resolved.text_digest == sha256(resolved.text.encode()).hexdigest()
+    assert len(resolved.text) <= 16_000
+    assert (
+        read_research_document(
+            corpus,
+            "doc:docs/roadmap.md",
+            question="Shorten the quotes from Week 03.",
+            request_goals=("Give the full quote from Week 03.",),
+        ).text
+        == ordinary.text
+    )
 
 
 def test_catalogue_uses_manifest_ids_and_first_real_h1_without_acquiring_sources() -> None:

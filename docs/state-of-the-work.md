@@ -2116,6 +2116,10 @@ a model-rejected draft or expanding evidence authority.
 Optional `request_goals` adds a fresh pre-planning interpretation of requested outcomes without
 source or candidate exposure. The frozen bounded goals guide formation and require per-goal
 fulfillment excerpts before acceptance; trace keeps only counts, digests and closed statuses.
+An elliptical continuation can retain its quotation-preservation requirement from those frozen
+goals through document acquisition, synthesis and independent probe reconstruction. An explicit
+current quotation operation wins; plans, focus and raw history cannot enable that mode alone.
+The selected-source scope, 16k Markdown ceiling and model-input budgets remain unchanged.
 This adds one model call per admitted Run and does not supply independent factual certification.
 Requested-scope fidelity still needs profile-specific semantic qualification before activation.
 Default-empty exact-channel policy can also admit current-generation bot-final replies without
