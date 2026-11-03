@@ -145,8 +145,8 @@
       <header class="dock-heading">
         <div class="dock-location"><h2 id="bridge-dock-title">Bridge</h2><span class="dock-view"><span class="visually-hidden">Viewing: </span>{viewing}</span></div>
         <div class="dock-actions">
-          <a href={focusHref}>Full focus</a>
-          <button type="button" onclick={() => { side = side === "left" ? "right" : "left"; }} aria-label={`Dock Bridge ${side === "left" ? "right" : "left"}`}>Dock {side === "left" ? "right" : "left"}</button>
+          <a href={focusHref} aria-label="Full focus" title="Full focus"><span aria-hidden="true">↗</span><span class="visually-hidden">Full focus</span></a>
+          <button type="button" onclick={() => { side = side === "left" ? "right" : "left"; }} aria-label={`Dock Bridge ${side === "left" ? "right" : "left"}`} title={`Dock Bridge ${side === "left" ? "right" : "left"}`}><span aria-hidden="true">⇄</span></button>
         </div>
       </header>
       <p class="dock-context">Page content is not attached to messages.</p>
@@ -181,13 +181,14 @@
   .dock-frame[hidden] { display: none; }
   .dock-left .dock-frame { border-left: 0; border-right: 1px solid var(--color-engraving); }
   .bridge-dock { display: flex; flex-direction: column; width: 100%; min-width: 0; min-height: 0; }
-  .dock-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .35rem; padding: .35rem .85rem; border-bottom: 1px solid var(--color-tertiary-edge); background: var(--color-tertiary); }
-  .dock-heading h2 { font: 600 var(--text-base)/1.4 var(--font-body); color: var(--color-bone); }
+  .dock-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .35rem; min-height:3.5rem; padding: .6rem 1rem .35rem; border-bottom: 0; background: var(--color-obsidian); }
+  .dock-heading h2 { font: 600 var(--text-lg)/1.4 var(--font-body); letter-spacing:-.025em; color: var(--color-bone); }
   .dock-location { display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem .6rem; min-width: 0; }
   .dock-view { font-size: var(--text-xs); color: var(--color-ash); overflow-wrap: anywhere; }
-  .dock-actions button { min-height: 2rem; }
-  .dock-actions { display: flex; gap: .5rem; }
-  .dock-context { margin: 0; padding: .35rem .85rem; border-bottom: 1px solid var(--color-engraving); color: var(--color-ash); font-size: var(--text-xs); }
+  .dock-actions button, .dock-actions a { min-height:2rem; min-width:2rem; display:grid; place-items:center; border:0; background:transparent; border-radius:var(--radius-rune); text-decoration:none; font-size:1.15rem; }
+  .dock-actions button:hover, .dock-actions a:hover { background:var(--color-obsidian-2); }
+  .dock-actions { display: flex; gap: .125rem; }
+  .dock-context { margin: 0; padding: .15rem 1rem .65rem; border-bottom: 1px solid var(--color-engraving); color: var(--color-ash); font-size: var(--text-2xs); line-height:1.5; }
   button { min-height: 2.5rem; padding: .4rem .65rem; border: 1px solid var(--color-engraving); border-radius: var(--radius-glyph); background: var(--color-obsidian); color: var(--color-bone); font: inherit; font-size: var(--text-xs); cursor: pointer; }
   button:hover { border-color: var(--color-rune); }
   button:focus-visible, .dock-resizer:focus-visible { outline: 2px solid var(--color-rune); outline-offset: -2px; }
@@ -200,11 +201,12 @@
   .dock-offline p { line-height: 1.7; margin-bottom: 1rem; }
   .dock-resizer { position: absolute; inset-block: 0; left: -5px; z-index: 2; width: 10px; cursor: col-resize; touch-action: none; display: grid; place-items: center; }
   .dock-left .dock-resizer { left: auto; right: -5px; }
-  .dock-resizer span { background: var(--color-obsidian-2); border: 1px solid var(--color-engraving); color: var(--color-parchment); padding: .35rem 0; border-radius: var(--radius-glyph); }
+  .dock-resizer span { visibility:hidden; }
   .dock-resizer:hover, .dock-resizer:focus-visible { background: color-mix(in srgb, var(--color-rune) 25%, transparent); }
   .dock-shell.dock-modal { position: absolute; inset: 0; z-index: 30; width: auto; }
   .dock-modal .dock-frame { border: 0; background: transparent; justify-content: flex-end; }
   .dock-modal .dock-toggle { inset-block-start:.75rem; }
+  .dock-modal.dock-collapsed .dock-toggle { inset-block-start:calc(50% - 1.375rem); }
   .dock-shell.dock-modal.dock-collapsed { left: auto; width: 0; }
   .dock-shell.dock-modal.dock-left.dock-collapsed { left: 0; right: auto; }
   .dock-modal.dock-left .dock-frame { justify-content: flex-start; }

@@ -41,9 +41,10 @@ Drafts and unresolved offerings remain separate for each session when you visit 
 instrument. They last while this browser document stays open; reload or closing the tab warns
 before losing them. This is not storage across browser restarts.
 
-**Conversations** discloses the session rail; **Séance details** holds secondary identity and
-session attention. **Public sources** groups investigation, public-note management and recall;
-**Project links** discloses explicit project linking. The conversation remains the main reading
+**Conversations** discloses the session rail. Open **Tools** beside the conversation title for
+**Séance details**, **Public sources**, and **Project links**. These hold secondary identity,
+investigation and public-note operations, and explicit project linking. Awaiting-consent attention
+stays beside the title and requests stay in the thread. The conversation remains the main reading
 area. If admission is unresolved or
 another Run is unsettled, the composer explains why **Offer** is unavailable while keeping the
 later draft editable; that draft is not queued.
@@ -71,7 +72,8 @@ admission. Suggesting an action in conversation cannot authorize it.
 
 ## Dictate and review {#dictate-and-review}
 
-Bridge supplies one microphone throughout the shell. **Record voice** asks for
+Bridge supplies one microphone throughout the shell; the compact dock shows its microphone icon.
+**Record voice** asks for
 microphone access only when pressed. Choose a declared language in **Voice
 options**, record for at most 30 seconds, then **Stop** or **Cancel**. Capture
 converts device samples to mono 16 kHz, signed 16-bit PCM WAV; the server validates
