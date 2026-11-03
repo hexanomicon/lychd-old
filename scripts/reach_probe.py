@@ -588,12 +588,13 @@ class Turn:
             question=self.request.event.question,
             focus=self.focus or self.plan or "",
             reference_labels=reference_selectors(self.request),
+            request_goals=self.goals,
         )
         expected = source.model_dump(mode="json", exclude={"text"})
         budget = item.get("projection_budget")
         if type(budget) is not int or not 0 <= budget <= len(source.text):
             refuse("probe_source_metadata")
-        mode = research_projection_mode(self.request.event.question)
+        mode = research_projection_mode(self.request.event.question, request_goals=self.goals)
         if item.get("projection_mode") != mode:
             refuse("probe_source_metadata")
         projection = project_research_source(source, budget, projection_mode=mode)
