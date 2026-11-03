@@ -326,7 +326,7 @@ def synthesis_prompt(
     agent_subject_id: str | None = None,
     request_goals: tuple[str, ...] = (),
 ) -> str:
-    """Budget exact source projections in the mode selected by the bound current question."""
+    """Budget source projections using the current task and frozen pre-planning goals."""
     evidence_scope = {
         "version": "public-text-v1",
         "source_authority": "public_reference_text",
@@ -334,7 +334,7 @@ def synthesis_prompt(
         "operator_runtime_observation": "not_supplied",
     }
     reference_hints = reference_payload(request)
-    projection_mode = research_projection_mode(request.event.question)
+    projection_mode = research_projection_mode(request.event.question, request_goals=request_goals)
     selected = [
         item.model_dump(mode="json")
         for item in sorted(request.history, key=lambda item: (item.occurred_at, item.event_id))
