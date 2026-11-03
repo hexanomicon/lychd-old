@@ -642,6 +642,9 @@ repair are idempotent under these controlled collaborators.
 
 Ordinary node-observer failures preserve successful execution, original failures, and consent,
 delegation, or hardware waits; cancellation remains observable to the caller.
+Cleanup failures raised while a wait signal unwinds remain failures: implicit exception context
+cannot park or retry the station. Direct signals, explicit cause wrappers and pure exception
+groups retain their supported wait behavior.
 
 **Boundary — Not yet:** There is no PostgreSQL Consent-plus-Checkpoint restart receipt. A legacy
 checkpoint from before the hardware-budget field cannot reconstruct attempts that already
@@ -656,6 +659,7 @@ pending cards do not implement that history.
 
 - **Source:** [Graph runner](https://github.com/hexanomicon/lychd/blob/main/src/lychd/domain/cortex/graph_runner.py), [Run engine](https://github.com/hexanomicon/lychd/blob/main/src/lychd/domain/cortex/engine.py), and [Worker settlement](https://github.com/hexanomicon/lychd/blob/main/src/lychd/ghouls/runs.py)
 - **Verification:** [Consent resume tests](https://github.com/hexanomicon/lychd/blob/main/tests/agents/test_consent_resume.py), [Run engine tests](https://github.com/hexanomicon/lychd/blob/main/tests/unit/domain/cortex/test_engine.py), [rehydration tests](https://github.com/hexanomicon/lychd/blob/main/tests/integration/test_rehydration.py), [offline recovery windows](https://github.com/hexanomicon/lychd/blob/main/tests/integration/test_offline_recovery_workflow.py), [composed Bridge resume and cancellation](https://github.com/hexanomicon/lychd/blob/main/tests/integration/test_bridge_casting_workflow.py), and [node-observer failures](https://github.com/hexanomicon/lychd/blob/main/tests/unit/domain/cortex/test_graph_observer_failures.py)
+- **Verification:** [Wait-signal and cleanup controls](https://github.com/hexanomicon/lychd/blob/main/tests/unit/domain/cortex/test_stasis_signal.py)
 - **Law:** [Graph](./adr/24-graph.md) and [Human in the Loop](./adr/25-hitl.md)
 
 ### Delegated agent execution {#delegated-agent-execution}
