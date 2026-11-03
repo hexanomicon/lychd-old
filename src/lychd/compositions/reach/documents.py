@@ -1281,7 +1281,12 @@ def _research_focused_selection(
 
 
 def _research_excerpt(
-    text: str, document: CorpusDocument, question: str, focus: str, reference_labels: tuple[str, ...] = ()
+    text: str,
+    document: CorpusDocument,
+    question: str,
+    focus: str,
+    reference_labels: tuple[str, ...] = (),
+    request_goals: tuple[str, ...] = (),
 ) -> tuple[int, str] | None:
     """Select bounded contiguous evidence with its section owner, or refuse incomplete lineage."""
     if not document.path.endswith(".md"):
@@ -1304,7 +1309,7 @@ def _research_excerpt(
     if selected is not None and (
         len(selected_headings) > 1
         or _research_overview(query)
-        or research_projection_mode(question) == "complete_quotes"
+        or research_projection_mode(question, request_goals=request_goals) == "complete_quotes"
     ):
         limit = MAX_DOCUMENT_SOURCE_CHARS
     if selected_headings:
@@ -1331,19 +1336,22 @@ def read_research_document(
     question: str,
     focus: str = "",
     reference_labels: tuple[str, ...] = (),
+    request_goals: tuple[str, ...] = (),
 ) -> SourceReadResult:
     """Read an admitted identity with exact provenance and optional observed anchor-label selection.
 
     Literal question targets retain precedence. Observations resolve only a unique
     sibling section scope; they grant no additional source identity or size budget.
-    Explicit quotation requests share the existing 16k selected Markdown scope
-    ceiling; ordinary reads and non-Markdown evidence retain their 4k ceiling.
+    Quotation requests resolved by pre-planning request goals share the same
+    selected Markdown 16k ceiling as literal requests. The current question's
+    explicit quotation operation wins; plan/focus alone cannot select this mode.
+    Ordinary reads and non-Markdown evidence retain their 4k ceiling.
     """
     for document, text in zip(corpus.manifest.documents, corpus.texts, strict=True):
         if source_id != f"doc:{document.path}":
             continue
         title = _research_title(document, text)
-        selection = _research_excerpt(text, document, question, focus, reference_labels)
+        selection = _research_excerpt(text, document, question, focus, reference_labels, request_goals)
         if selection is None:
             return SourceReadResult(
                 id=source_id, title=title, url=document.url, status="refused", reason="research_document_context"
@@ -1530,12 +1538,35 @@ def render_research_projection(text: str, spans: list[dict[str, int]]) -> str:
     return "".join(parts)
 
 
-def research_projection_mode(question: str) -> Literal["balanced", "complete_quotes"]:
-    """Preserve requested quotations unless the question explicitly asks to abbreviate them."""
+def research_projection_mode(
+    question: str, *, request_goals: tuple[str, ...] = ()
+) -> Literal["balanced", "complete_quotes"]:
+    """Resolve quote preservation from the task, then its pre-planning interpretation.
+
+    Frozen goals can resolve an elliptical continuation without treating a plan,
+    previous assistant answer or source text as a new quotation instruction.
+    An explicit current quotation operation takes precedence over those goals.
+    """
     query = _normalized(question).replace("\N{RIGHT SINGLE QUOTATION MARK}", "'")
     noun = r"(?:quotes?|quotations?)"
     if re.search(rf"\b{noun}\b", query) is None:
-        return "balanced"
+        # Interpretation may split a summary from its purpose. A quotation noun
+        # in that purpose is not an outcome asking us to reproduce the quotation.
+        # Admit only a conservative positive output phrase; uncertain goals abstain.
+        output_goal = (
+            r"^(?:give|include|provide|reproduce|copy|return|show|supply|present|list)\s+"
+            r"(?:(?:all|every|the|each|requested|original|authored|full|complete|unabridged|"
+            r"untrimmed|exact|verbatim|visible|selected)\s+)*"
+            rf"{noun}\b"
+        )
+        return (
+            "complete_quotes"
+            if any(
+                re.search(output_goal, _normalized(goal)) and research_projection_mode(goal) == "complete_quotes"
+                for goal in request_goals
+            )
+            else "balanced"
+        )
     shortened = (
         rf"\b(?:shorten|summari[sz]e|abbreviate|trim)\s+(?:(?:the|these|those|your|all|long)\s+)*{noun}\b|"
         rf"\b{noun}\s+(?:excerpts?|fragments?|openings?|summaries)\b|"
