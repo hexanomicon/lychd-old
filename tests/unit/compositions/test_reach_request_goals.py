@@ -254,6 +254,70 @@ async def test_native_goals_precede_planning_and_reach_the_same_frozen_review_co
         await runtime.aclose()
 
 
+@pytest.mark.asyncio
+async def test_elliptical_native_research_carries_quote_goal_through_acquisition_and_synthesis() -> None:
+    binding = research_profile(request_goals=True, checkback=True, max_input_chars=24_000)
+    quotation = "A complete authored passage continues. " * 120 + "Its exact ending stays visible."
+    corpus = make_corpus("# Graph\n## Week 03\n> " + quotation + "\n> — Author\n")
+    goal = "Give the full quotation from Week 03."
+    phases: list[str] = []
+
+    async def relay(operation: str, payload: str) -> str:
+        if operation == "probe":
+            return canonical_json({"healthy": True, "model_ids": [binding.model_id]})
+        prompt = json.loads(validate_generation_payload(binding, payload)["messages"][-1]["content"])
+        phase = prompt.get("phase", prompt.get("research_phase"))
+        phases.append(phase)
+        if phase == "interpretation":
+            return completion(canonical_json({"goals": [goal]}))
+        if phase == "planning":
+            return completion(
+                canonical_json(
+                    {
+                        "kind": "research",
+                        "text": "I will read the selected week to finish the quotation.",
+                        "focus": "Week 03",
+                        "source_ids": ["doc:docs/graph.md"],
+                    }
+                )
+            )
+        context = prompt["context"] if phase == "checkback" else prompt
+        assert context["question"] == "Please finish that."
+        assert context["request_goals"] == [goal]
+        source = context["research_sources"][0]
+        assert source["projection_mode"] == "complete_quotes"
+        assert quotation in source["text"]
+        if phase == "checkback":
+            return completion(
+                canonical_json(
+                    {
+                        "verdict": "accept",
+                        "issues": [],
+                        "current_runtime_claims": [],
+                        "coverage": [{"goal": 0, "status": "complete", "answer_quote": quotation[-30:]}],
+                    }
+                )
+            )
+        return completion(answer_json(text=quotation, citations=("doc:docs/graph.md",)))
+
+    async def acquire(request: OperatorResearchRequest) -> OperatorResearchResponse:
+        return relay_response(request, sources=())
+
+    runtime = build_runtime(
+        policy(), corpus, profile=binding, model_relay=relay, research_relay=acquire,
+        started_at=STARTED, clock=lambda: NOW,
+    )
+    try:
+        with override_allow_model_requests(True):  # noqa: FBT003 - isolated admitted model relay
+            result = await runtime.process(make_request(action="converse", question="Please finish that."))
+        assert result.status == "conversation"
+        assert quotation in result.text
+        assert phases == ["interpretation", "planning", "synthesis", "checkback"]
+        assert runtime.substrate.leases.active() == []
+    finally:
+        await runtime.aclose()
+
+
 @pytest.mark.parametrize("failure", ["malformed", "cancelled"])
 @pytest.mark.asyncio
 async def test_bad_interpretation_never_forms_or_adopts_an_answer(failure: str) -> None:

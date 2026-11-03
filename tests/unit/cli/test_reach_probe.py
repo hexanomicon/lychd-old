@@ -1347,6 +1347,26 @@ def test_direct_reply_anchor_counts_once_with_actual_remaining_history() -> None
     assert [entry.text for entry in request.history] == ["Human question"]
 
 
+def test_probe_reconstructs_quote_projection_from_admitted_goals(turn: probe.Turn) -> None:
+    turn.goals = ("Give full quotations from Graph.",)
+    turn.research(planned(turn))
+    source = read_research_document(
+        turn.corpus,
+        turn.planned_ids[0],
+        question=turn.request.event.question,
+        focus=turn.focus or turn.plan or "",
+        request_goals=turn.goals,
+    )
+    projected = model_projection(source, len(source.text), projection_mode="complete_quotes")
+    assert turn.read_projection(projected)["projection_mode"] == "complete_quotes"
+    forged = model_projection(source, len(source.text), projection_mode="balanced")
+    with pytest.raises(probe.ProbeError, match="source_metadata"):
+        turn.read_projection(forged)
+    turn.goals = ()
+    with pytest.raises(probe.ProbeError, match="source_metadata"):
+        turn.read_projection(projected)
+
+
 def test_review_projection_is_revalidated_without_recounting_synthesis(turn: probe.Turn) -> None:
     turn.research(planned(turn))
     source = read_research_document(

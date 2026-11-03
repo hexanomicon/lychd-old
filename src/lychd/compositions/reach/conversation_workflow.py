@@ -541,6 +541,7 @@ def _read_document_source(
         question=ctx.state.envelope.request.event.question,
         focus=ctx.state.research_focus or ctx.state.research_plan or "",
         reference_labels=reference_selectors(ctx.state.envelope.request),
+        request_goals=ctx.state.request_goals,
     )
     if ctx.deps.trace is not None:
         # Observation cannot decide source consumption or introduce cancellation.
