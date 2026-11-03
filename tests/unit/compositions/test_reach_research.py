@@ -1722,6 +1722,37 @@ def test_synthesis_projection_mode_uses_current_question_not_plan_or_source(
     assert projected["text"] == source.text
 
 
+@pytest.mark.parametrize(
+    ("question", "goals", "expected"),
+    [
+        ("Please finish that.", ("Give the full quotations.",), "complete_quotes"),
+        ("ROADMAP.md", ("Give all quotes and methods.",), "complete_quotes"),
+        ("Please finish that.", ("Explain the method.",), "balanced"),
+        ("Summarize the quotes.", ("Give full quotations.",), "balanced"),
+    ],
+)
+def test_synthesis_uses_frozen_task_goals_for_elliptical_quote_mode(
+    question: str, goals: tuple[str, ...], expected: str
+) -> None:
+    binding, corpus = research_profile(), make_corpus()
+    source = admitted_source(text="> The full authored ending remains.\n> — Author\n")
+    plan = ResearchPlan(kind="research", text="Read the source.", source_ids=(source.id,))
+    prompt = synthesis_prompt(
+        binding,
+        corpus,
+        make_request(action="converse", question=question),
+        plan,
+        (source,),
+        instructions="Fixed instructions",
+        request_goals=goals,
+    )
+    value = json.loads(prompt)
+    assert value["question"] == question
+    assert value["request_goals"] == list(goals)
+    assert value["research_sources"][0]["projection_mode"] == expected
+    assert value["research_evidence_rule"].count(COMPLETE_QUOTES_RULE) == int(expected == "complete_quotes")
+
+
 def test_synthesis_complete_quotes_keeps_full_passages_within_existing_budget() -> None:
     quotes = [f"Quotation {index}: " + "Every authored word remains visible. " * 6 for index in range(4)]
     text = "# Graph\n\n" + "\n\n".join(
