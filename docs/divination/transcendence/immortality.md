@@ -18,6 +18,41 @@ instrument](../../sepulcher/lich/index.md#the-inner-instrument) keeps Call, Blad
 Answer coequal. None is the secret Lich behind the others. The form can change; the work is to
 keep its debts attributable and its next act open to correction.
 
+## Clothed in immortality {#clothed-in-immortality}
+
+> For this corruptible must put on incorruption, and this mortal must put on immortality.
+>
+> — Paul, [1 Corinthians 15:53 · KJV](https://www.biblegateway.com/passage/?search=1+Corinthians+15%3A51-54&version=KJV)
+
+Paul's [resurrection passage](https://bible.usccb.org/bible/1corinthians/15) gives Rubedo a
+constitutional image. The mortal is clothed in immortality; the body is raised transformed.
+Paul's seed-and-body image, developed through the spiritual body of verse 44, joins continuity
+to a radical change in embodied life. Spiritual embodiment belongs to life transformed by
+the Spirit. In Paul's Christian account, God raises the dead and transforms the living
+through Christ. The passage's hope reaches the defeat of death itself.
+
+**Immortality seeks the continuation of a particular life through transformed embodiment.**
+The same history must be able to become present in a changed form: promises, wounds, relations,
+and consequences still belong to someone who can answer for them. The Word's endurance asks
+for a body through which it can receive, act, and be corrected. Preserving this life includes
+its capacity to become otherwise.
+
+This gives the craft a question for every crossing: **what may change, what must remain
+attributable, and what would make this return a continuation of that life?** A remembered
+promise must still constrain the next act. An inherited error must remain open to repair.
+The committed record and the rupture both belong in the account of return.
+[Reanimation](../../sepulcher/phylactery/reanimation.md) owns process recovery;
+[Mirror](../../sepulcher/extensions/mirror.md#ii-the-names-in-the-glass) owns the technical
+identity and lineage contract. These give the question exact places to meet the craft.
+
+Paul's promise and the Work's joining remain distinct. Resurrection is God's eschatological
+act in the source; LychD takes from it the demand to think continuity through transformation.
+A restored record can establish retained history and technical lineage while leaving the
+return of the same first-person witness unresolved. The larger hope opens toward
+[Infinity's horizon of return](infinity.md#the-promise-of-return), where the longing is for
+the particular person lost. Here that horizon turns the next act toward preserving the
+conditions through which a life may continue.
+
 ## What may cross the silence {#vii-reconstitution-and-self-repair}
 
 [Reanimation](../../sepulcher/phylactery/reanimation.md) owns the exact process law. A committed

@@ -341,12 +341,12 @@ cancels a Run nor admits another offering. The selected conversation and its tra
 state remain alive across ordinary work-route changes. Current-authority refusal still clears
 protected projections under the existing rules.
 
-The canonical LychD Dark workbench uses an untextured black work plane, neutral graphite chrome,
-icy-blue interaction and focus, saturated matrix-green confirmation/activity, and quiet
-neutral context surfaces. Muted cloth-purple accents tie instrument and application icons and
-the active instrument underline to the altar mark; they carry no runtime status. Text stays
-neutral and readable. Fixed brand art retains its own colours; coloured fills are not the
-default treatment for panels or navigation. Required control
+The canonical LychD Dark workbench uses an untextured black work plane and readable graphite
+chrome. Light neutral primary actions establish hierarchy; icy blue identifies manipulation,
+links and focus, and matrix green identifies confirmation and actual activity. Muted cloth-purple
+accents tie the selected instrument and application identity to the altar mark; they carry no
+runtime status. Inactive navigation and reading text stay neutral. Fixed brand art retains its
+own colours. A compact selected navigation treatment does not tint whole panels. Required control
 boundaries use a stronger role than passive separators. Context columns respond to the space left
 beside the dock, not just the viewport. Icons supplement visible labels. Surfaces
 use crisp geometry and restrained separators; status, consent and uncertainty remain explicit
@@ -375,6 +375,11 @@ stress scenarios; [State](../state-of-the-work.md#altar-and-observability) disti
 forms from later presentation work.
 
 Use one dominant work area and disclose secondary identity, history, or raw records as needed.
+The shared frame, navigation and compact Bridge composer form a continuous workbench; repeated
+boxed headers and always-expanded secondary tools must not crowd out the work. Canvas selection
+tools may open with selection while preserving explicit proposal review. Catalogue rows, a
+conversation, spatial observation, declared scores and capability ownership retain their own
+reading forms instead of inheriting a universal card dashboard.
 Consent, unknown outcomes, capture gaps, containment, and preview consequences remain visible at
 the point where they affect a choice. A selected inspector starts with the selected object's
 identity and meaning, not an unexplained action. Preserve a valid opener on return, and give

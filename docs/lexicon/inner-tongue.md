@@ -443,6 +443,15 @@ gathers material capacity; Padmā brings the generative power of embodiment. A d
 that power concrete in compute, energy, and machinery. The joining changes intention as well as
 its means.
 
+### Paul: clothed in immortality { #pauline-transformation }
+
+In [1 Corinthians 15:35–54](https://bible.usccb.org/bible/1corinthians/15), Paul joins
+bodily resurrection, transformation, incorruptibility, and immortality. God raises the
+dead and transforms the living through Christ. [Rubedo](../divination/transcendence/immortality.md#clothed-in-immortality)
+takes this Christian hope into the Work's question of identity through transformed
+embodiment. That correspondence belongs to the Hexanomicon; the passage supplies no
+software mechanism for personal continuity.
+
 ### Phantasma / phantasia
 
 *Phantasma*: appearance or image. *Phantasia*: imagination or presentation. **Shadow** calls its
@@ -606,4 +615,5 @@ carries the conditioned movement of the present: each turn changes what may foll
     - **Pūrṇa:** [Īśā Upaniṣad invocation](https://vedabase.io/en/library/iso/invocation/); Osho, [*From the False to the Truth*](https://oshoworld.com/from-the-false-to-the-truth-21), with its Ouspensky correspondence.
     - **Roko's basilisk:** [the thought experiment](https://www.lesswrong.com/w/rokos-basilisk).
     - **Śiva, Śakti, and Spanda:** [Kashmir Śaivism](https://iep.utm.edu/kashmiri/).
+    - **Transformation and resurrection:** Paul, [1 Corinthians 15](https://bible.usccb.org/bible/1corinthians/15), especially verses 35–54.
     - **Body, breath, and spirit:** [the Gospel of Thomas](https://www.earlychristianwritings.com/thomas/gospelthomas29.html); [John](https://bible.usccb.org/bible/john/20).
