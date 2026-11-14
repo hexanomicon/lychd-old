@@ -132,7 +132,7 @@ flowchart LR
 
 Implement a separately admitted mobile ingress before a real LAN journey. The current
 credential-gated loopback Altar must retain its existing boundary; neither forwarding it nor
-copying its password provides remote identity. [Ward](../../sepulcher/extensions/ward.md) owns
+copying its password provides remote identity. [Ward](../../sepulcher/aspects/ward.md) owns
 enrollment, credentials, sessions, grants, and revocation; [Remote
 IAM](../../state-of-the-work.md#remote-iam) records the missing execution seam.
 
@@ -193,7 +193,7 @@ authority before transcription. Raw voice remains restricted and ephemeral by de
 from logs, analytics, Graph checkpoints, queue bodies, and device backups. Offline material is an
 expiring reviewable draft; reconnect never sends or executes it automatically.
 
-[Echo](../../sepulcher/extensions/echo.md) already selects audio.cpp as the first local runtime,
+[Echo](../../sepulcher/aspects/echo.md) already selects audio.cpp as the first local runtime,
 Parakeet TDT 0.6B v3 as an Ear candidate, and Supertonic 3 as a Voice candidate. Upstream
 [audio.cpp](https://github.com/0xShug0/audio.cpp) and the [Parakeet model
 card](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) declare Slovak and English support for the

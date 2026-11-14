@@ -131,10 +131,10 @@ device capability check; the [LAN permission guidance](https://developer.android
 depends on the platform and target SDK.
 
 The first remote path needs a protected mobile ingress with
-[Ward](../../sepulcher/extensions/ward.md)-owned enrollment, scoped grants, and revocation. The
+[Ward](../../sepulcher/aspects/ward.md)-owned enrollment, scoped grants, and revocation. The
 current same-host loopback service is not this path: the study does not authorize exposing or
 tunnelling the current Altar. [Remote IAM](../../state-of-the-work.md#remote-iam) retains that
-delivery boundary. Later, [Tether](../../sepulcher/extensions/tether.md) can supply VPN reachability
+delivery boundary. Later, [Tether](../../sepulcher/aspects/tether.md) can supply VPN reachability
 without replacing application authentication or widening the grants.
 
 ## Keep execution and ownership explicit
@@ -185,7 +185,7 @@ does not become Companion enrollment.
 
 This player-delivery pilot can run independently of the Bridge and Voice release. It proves
 neither that release's live conversation nor an autonomous “ask, build, install” workflow.
-[SDLC](../../adr/16-sdlc.md) governs the candidate handoffs; standalone Android app installation
+[Smith](../../adr/16-smith.md) governs the candidate handoffs; standalone Android app installation
 does not inherit Core Evolution's body-update protocol. A future native construction/delivery
 promise still needs its exact executable owners and contracts.
 

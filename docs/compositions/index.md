@@ -75,6 +75,10 @@ autonomous delivery policy and recovery. It does not broaden the existing Reach 
 during an attack, cooperative investigation, and supported reports and corrections. Monitoring
 supplies evidence; general system maintenance keeps its own owners.
 
+[Signet](signet/index.md) studies independent compute-node privacy qualification, constrained
+Linux host profiles, public evidence, certificate renewal or revocation, and stamps for individual
+requests. Its executable profiles remain open.
+
 [Accounting Office](accounting-office/index.md) studies business documents, bank reconciliation,
 entity-owned books, asset and subscription obligations, and period close. Provider adapters and
 jurisdiction profiles vary under one proposed accounting lifecycle.

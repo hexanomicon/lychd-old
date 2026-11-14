@@ -10,12 +10,14 @@ marks, select the part worth improving, and judge a proposed change before it re
 **Canvas** owns that visual board and its revision history. Its accepted Composition identity is
 **`canvas.board`, revision `1`**.
 
-The **project workspace** at `/canvas` starts with LychD's own Canvas and its curated static
-architecture map. **Atlas** is the project catalogue. LychD remains separately pinned above the
-loaded user collection, including after filters or pagination. The diagram describes selected
-canonical relationships; it supplies no live status or proof that an illustrated capability runs.
+Open **Canvas** from the **Atlas** project catalogue or go directly to `/canvas`. The board
+workspace starts with LychD's own Canvas and its curated static architecture map. LychD remains
+separately pinned above the loaded user collection, including after filters or pagination. The diagram describes selected
+canonical relationships. Inspect execution in Orb. In the future
+[Atlas map](../../divination/altar/atlas.md#the-shared-memory-map), layout and ink remain board
+content until an explicit action asserts a typed relationship.
 
-**New Canvas** immediately creates a draft project and its blank primary board. Draw without
+**New canvas** immediately creates a draft project and its blank primary board. Draw without
 first naming or categorizing the idea. Keep it, rename it through its project record, or discard
 an eligible draft. One primary board belongs to each project in this profile. Existing projects
 retain their identities, judgments, decisions and references when a board is added.
@@ -106,8 +108,8 @@ without requiring a pointer or pan/zoom gesture.
 | Board documents, source ink, visual objects, selection packets, proposal review and reversible edits | [Atlas](../../divination/altar/atlas.md) catalogues these projects; their retained records keep undertaking purpose, concerns and judgments. A board edit does not record a decision. |
 | Visual workflow sketches and possible future exports | [Loom](../../divination/altar/loom.md) retains exact workflow meaning and admission. A drawn arrow is not an executable permission. |
 | Illustrations of execution | [Orb](../../divination/altar/orb.md) projects recorded Run evidence. Diagram motion supplies no execution observation. |
-| Placement of local symbolic artwork | [Atelier](../atelier/index.md) owns visual commissions and creative acceptance; [Prism Image](../../sepulcher/extensions/prism/image.md) owns designed technical image jobs. |
-| Requests for optional generated assets | [ComfyUI](../../sepulcher/animator/soulstone/engines/comfyui.md) is a possible inference engine. Its graph does not become the board or a Loom Scroll. |
+| Placement of local symbolic artwork | [Atelier](../atelier/index.md) owns visual commissions and creative acceptance; [Prism Image](../../sepulcher/aspects/prism/image.md) owns designed technical image jobs. |
+| Requests for optional generated assets | [ComfyUI](../../sepulcher/extensions/animators/soulstone/engines/comfyui.md) is a possible inference engine. Its graph does not become the board or a Loom Scroll. |
 
 No relationship is inferred from proximity or a shared label. Future exact references may open
 their owning instrument without transferring its records, permissions or execution authority.

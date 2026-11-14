@@ -51,6 +51,12 @@ Both delivered Bridge revisions validate fresh and restored state against admitt
 session, prompt, priority, and capability binding before node execution.
 Workflow.mermaid() is a projection.
 
+[Workflow's Pattern identity](28-workflow.md#pattern-identity) owns reviewed implementation
+compatibility; its [private v2 adapter](28-workflow.md#private-v2-adapter) owns the current local
+binding. Check [execution evidence](../state-of-the-work.md#topology-a-local-runs) and
+[configured model binding](../state-of-the-work.md#configured-bridge-casting) for the distinct
+limits of resuming after code or model-profile changes.
+
 ### Boundary metadata
 
 A future contribution declares execution plane, eligible local/Portal providers, local-only/egress
@@ -240,7 +246,7 @@ End directly, so observers must not fabricate a terminal-node occurrence.
 
 ## Following a pause and return {#correspondence}
 
-[Stasis and return](../sepulcher/extensions/weaver/stasis-and-return.md) follows a running or
+[Stasis and return](../sepulcher/aspects/weaver/stasis-and-return.md) follows a running or
 parked workflow. [Reanimation](../sepulcher/phylactery/reanimation.md) explains how a new Vessel
 judges the durable records after process loss.
 

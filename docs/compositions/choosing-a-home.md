@@ -26,7 +26,7 @@ An already-settled part requirement may pass to Scavenger as exact sourcing inpu
 | another repeatable score under the same application owner | a **Pattern** and immutable Scroll revisions |
 | another vertical, region, provider, or form factor under the same records, authority, recovery, and finish judgment | an exact owner-qualified **profile** |
 | another UI, report, device view, or public explanation | a **projection**, with its own presentation owner |
-| another engine, API, transport, capture surface, or implementation mechanism | an exact Provider, Animator/Connector, adapter, or client integration, plus a typed package **Contribution** through its explicit **Core** or **Extension Domain** owner when registration is required |
+| another engine, API, transport, capture surface, or implementation mechanism | an exact Provider, Animator/Connector, adapter, or client integration, plus a typed package **Contribution** through its explicit **Core** or **Aspect** owner when registration is required |
 | an already-settled result from another owner | an exact typed record, artifact, observation, or receipt reference |
 | one live result must coordinate the lifecycle and settlement of several application owners | a **Suite** |
 | genuinely new durable records, judgment, effects, outcomes, and recovery reused beyond one Product, client, or deployment | a candidate **Composition** |
@@ -44,7 +44,7 @@ the judgments and policies that govern it, and the endings it must distinguish: 
 refused, partial, or unknown. Explain how stopped work restarts or recovers.
 
 Then test the proposed ownership. Find an existing owner, if one fits, and show why a Pattern,
-profile, Product, projection, Extension Domain, package Contribution, Provider, or typed reference
+profile, Product, projection, Aspect, package Contribution, Provider, or typed reference
 cannot carry the work. Name the smallest fixture that could disprove the design and the consumers
 who need it for independent reasons. Two Products or use cases can corroborate reuse; they are
 neither quota nor proof. Decorative wrappers count for little.
@@ -82,8 +82,8 @@ A single engine or compound container can produce several roles. The role's acce
 
 | Office | Owns | Does not inherit |
 | --- | --- | --- |
-| **[Prism](../sepulcher/extensions/prism/index.md) · Extension Domain** | visual/spatial effect contracts, technical result settlement, provenance, and derivative facts | a visual commission or creative acceptance |
-| **[Echo](../sepulcher/extensions/echo.md) · Extension Domain** | speech capture, STT/TTS, speech chronology, delivery, and playback facts | translation, casting, music, or application purpose |
+| **[Prism](../sepulcher/aspects/prism/index.md) · Aspect** | visual/spatial effect contracts, technical result settlement, provenance, and derivative facts | a visual commission or creative acceptance |
+| **[Echo](../sepulcher/aspects/echo.md) · Aspect** | speech capture, STT/TTS, speech chronology, delivery, and playback facts | translation, casting, music, or application purpose |
 | **[Atelier](atelier/index.md) · Composition** | visual commission, direction, image, VFX, motion, and accepted visual package | music, timed-language editions, editorial cut, or publication |
 | **[Riffmaw](riffmaw/index.md) · Composition** | musical composition, instrumental and vocal performance, arrangement, mix/master, and musical cue map | ordinary speech, dubbing, standalone foley, or picture sound |
 | **[Language Edition](language-edition/index.md) · Composition** | source-aligned language versions, translation/adaptation judgment, spoken performance, captions, dialogue conform, and restricted language-version packaging | Persona identity, music, editorial recut, or publication |

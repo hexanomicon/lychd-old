@@ -10,10 +10,16 @@ export const materialCharacterLimit = 128_000;
 export function createSeancesWorkspace(continueInBridge: (id: string) => void | Promise<void>) {
   const materials = new SvelteMap<string, readonly SeanceMaterial[]>();
   let sequence = 0;
+  let accessEpoch = $state(0);
+  // Callback bookkeeping has no rendered reactive projection.
+  const refusalListeners = new Set<() => void>();
   const all = () => [...materials.values()].flat();
   const characters = () => all().reduce((sum, item) => sum + item.source.content.length + item.note.length, 0);
   return {
     materials,
+    get accessEpoch() { return accessEpoch; },
+    refuseAccess() { ++accessEpoch; materials.clear(); refusalListeners.forEach((listener) => listener()); },
+    onRefusal(listener: () => void) { refusalListeners.add(listener); return () => { refusalListeners.delete(listener); }; },
     continueInBridge,
     add(sessionId: string, source: BridgeTurnView) {
       const current = materials.get(sessionId) ?? [];

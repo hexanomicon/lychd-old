@@ -22,17 +22,18 @@ icon: material/language-html5
   remote functions, or JavaScript production server.
 - A snapshot plus event cursor must reconstruct browser state. Connection, animation, and canvas
   layout never prove execution.
-- Séances, Canvas, Atlas, Orb, Nexus, and Loom are work routes; Bridge is one shell-owned conversation
-  surface beside work. Existing full-focus Bridge URLs retain exact session,
-  Run, consent and focused-application navigation. Generated UI is closed descriptors, never model-
-  or extension-supplied HTML, JavaScript, Svelte, or imports.
-- Circle is the Invocation-shaped focus within Bridge, not a separate instrument or a claim
-  that the current run strip already composes every owning projection.
+- The masthead orders Bridge, Atlas, Loom, Nexus, Orb, and Applications. Bridge is the full-route
+  conversation instrument and gives access to Séances. Atlas gives access to Canvas authoring.
+  Existing URLs retain exact session, Run, consent, Project, and focused-application navigation.
+  Generated UI is closed descriptors; model and extension content cannot supply HTML,
+  JavaScript, Svelte, or imports.
+- A Circle focuses one admitted Invocation within a séance. Its current presentation is the
+  per-turn Run strip.
 - Native CSS includes keyboard access, visible focus, non-colour cues, reduced motion, named
   regions, and visible unknown/error states.
-- The Altar ships one canonical built-in appearance, **LychD Dark**. Its semantic colour boundary
-  must remain closed enough for a future validated operator palette override without promising a
-  second built-in theme, arbitrary CSS, or extension-owned UI.
+- The Altar ships one canonical built-in appearance, **LychD Dark**, with a finite browser-local
+  decorative accent preference. Its semantic colour boundary remains closed; this preference
+  supplies no arbitrary CSS, second complete theme, or extension-owned UI.
 - The Altar keeps a replaceable localization boundary for interface copy, accessibility labels,
   pluralization, locale-sensitive formatting, and text direction. Interface locale never rewrites
   Intent, model output, artifacts, or evidence.
@@ -69,15 +70,15 @@ owns delivery.
 
 | Instrument | Browser contract | Current limit |
 | --- | --- | --- |
-| Canvas | Project creation and visual board authorship; Atlas catalogues Projects and their retained records | One primary board per Project; shared Bridge dictation is separately configured; no native model transport, autonomous continuation or automatic coverage. |
-| Bridge | Session selection, single-active-Run text admission, reconstruction, semantic stream, consent, closed fragments, and bounded Creation investigation intake/report focus | Partial: text admission and separately configured finite dictation; live reconstruction and tokens are process-local. |
-| Séances | Metadata catalogue, exact retained-conversation inspection, source-linked working material, and explicit continuation in Bridge | Retained reads are snapshots; working material is document-local and does not admit Archive memory or create a second live conversation. |
-| Orb | Paged Run catalogue, parallel graph field, and bounded selected-Run evidence feeds with gaps, capture labels, and links | Partial: no complete trace store, nested subworkflow identity, or annotation. |
-| Nexus | Timestamped capability observations, non-binding plan preview, typed request, and ticket stream | Partial: observations and tickets are process-local and not restart-complete. |
-| Loom | Immutable Scroll/Pattern-revision graph and station/permission outline | Partial: fixed registry reader without independent Spell identities, editing, teaching, or publication. |
+| Bridge | Session selection, single-active-Run admission, reconstruction, semantic stream, consent, closed fragments, retained Séances, and bounded Creation investigation and public-note focus | Text admission and separately configured finite dictation. Live reconstruction and tokens are process-local. Retained inspection uses snapshots and document-local working material. |
+| Atlas | Retained knowledge and provenance, with Canvas as the visual authoring surface | Project catalogue and records with one primary board per Project. The shared memory map is a design target. |
+| Loom | Declared Pattern revision, its nested workflow, Context policy and Evaluation | Registry reader and retrospective document-local manual review. Nested expansion and a complete Context-policy projection are design targets. |
+| Nexus | Observed capability readiness, nonbinding plan preview, typed request, and ticket stream | Observations and tickets are process-local and not restart-complete. |
+| Orb | Observed execution in a paged Run catalogue, parallel field and bounded selected-Run feeds | Capture labels and gaps remain visible. Complete traces, nested subworkflow identity and annotation are unavailable. |
+| Applications | Bounded disclosure of other admitted applications | Admission and application contracts stay with their respective owners. |
 
 The shell owns navigation, source identity, pending-consent count, transient notices, and the
-persistent Bridge presentation. Each other instrument owns its route-local presentation.
+mounted Bridge conversation. Each instrument owns its route-local presentation.
 `/scrying`, `/reliquary`, `/bindings`, and ambiguous unversioned Loom detail are deliberately absent
 from the route contract. Scrying names Orb's act. Artifact references and configuration
 observations let the browser show context without acquiring custody or configuration authority.
@@ -98,17 +99,15 @@ navigation and does not recur on stream refresh. An event return preserves the o
 and selected record. A stale or unavailable selection is reported, never silently replaced with
 another Run.
 
-[Circle](../divination/altar/circle.md) is likewise not a separate instrument or route in the present
-contract. One Bridge séance may contain many Invocation/Run projections; a future Circle focus may
-compose authorized Loom, Nexus, and Orb lenses around exactly one of them without importing their
-authority into browser state. The current run strip is only its delivered seed.
+One Bridge séance may contain many Invocations. A future [Circle](../divination/altar/circle.md)
+focus may compose authorized Loom, Nexus, and Orb lenses around exactly one of them while each
+lens retains its own authority. The per-turn Run strip is the delivered presentation.
 
 ### Creation investigation within Bridge
 
 The existing `/bridge` route may focus the protected public-source Creation investigation through
-an explicit `investigation` query: `new` opens intake; a case UUID selects retained state. This is
-Bridge admission and a Composition-owned reply, not a sixth instrument or ordinary chat turn.
-Creation creates its own admission and Session. Orb keeps the exact returned Run's retained
+an explicit `investigation` query. Use `new` for intake or a case UUID for retained state.
+Creation has its own admission and Session and owns the reply. Orb keeps the exact returned Run's retained
 evidence; Atlas next steps remain recorded text, never queued admission. The global Bridge link
 continues to return to the last explicit ordinary session without this focus. Investigation
 navigation must preserve ordinary session drafts, unresolved offerings and consent state.
@@ -295,37 +294,85 @@ retains that boundary.
 
 ### Reading hierarchy and visual direction
 
-#### The shared workbench and Bridge dock
+<span id="the-shared-workbench-and-bridge-dock"></span>
 
-The top masthead starts with Séances as the conversation-workspace entry, immediately before Atlas,
-then Canvas, Orb, Loom and Nexus, all with icons and visible labels. Canvas and Atlas remain peer
-work destinations. Canvas uses a board icon; Atlas retains its map icon and catalogues Canvas Projects.
+#### The shared workbench
+
+The masthead presents Bridge, Atlas, Loom, Nexus, Orb, and Applications in that order.
 Applications is a bounded disclosure for other admitted applications; hover, click and keyboard
-focus can open it, Escape dismisses it, and moving into the menu keeps it reachable. Bridge is
-an always-available conversation dock. Its named edge control opens or collapses the panel;
-**Open Séance** opens the exact currently supplied conversation in `/seances/{session_id}`.
-The control cannot infer that identity from an unresolved default-session route. `/seances`
-opens a metadata-only catalogue; `/seances/{session_id}` inspects that exact retained conversation.
-Existing `/bridge` full-focus links remain
-exact focus destinations; session, Run, consent, Project, investigation and public-note intent
-must survive the composition change.
+focus can open it, Escape dismisses it, and moving into the menu keeps it reachable. The bare
+root opens Orb.
 
-The bare root opens Orb. A fresh wide workbench starts with Bridge open on the left; saved dock
-preferences remain in force. A fresh narrow workbench keeps the graph visible and opens Bridge
-from its edge chevron. Explicit Bridge focus destinations still open the conversation.
+The Bridge masthead link opens the full conversation workspace, using the last explicitly
+selected session within the browser document. Its **Browse séances** link opens the metadata
+catalogue at `/seances`. In the dock, **Open Séance** opens the exact supplied conversation at
+`/seances/{session_id}`. An unresolved default session has no exact retained destination.
+Reading a retained séance
+keeps the live selection and draft in place until explicit continuation. Existing Bridge URLs
+preserve session, Run, consent, Project, investigation and public-note focus.
+
+Atlas opens the Project catalogue at `/atlas`. Its **Open Canvas →** and **New canvas** actions
+use the existing Canvas routes. Bridge remains selected in the masthead on Séances routes,
+and Atlas remains selected on Canvas routes.
+
+The named edge control still opens or collapses Bridge beside the work. A fresh wide workbench
+starts with Bridge open on the left, and a narrow workbench uses the edge control and modal
+sheet. One mounted conversation retains its composer and subscriptions across navigation.
+Full-route Bridge suppresses dock controls while preserving saved side, width, and open state.
+Leaving for a wide work view reveals the same conversation in its saved layout. Public-note and
+investigation destinations retain their separate composition.
 
 A compact dark-wood altar mark with two separate legs, purple cloth and small front-mounted
 candles opens About; a permanent product wordmark is unnecessary in the masthead. About retains
 the LychD identity, version, source and licence provenance. The fixed natural-colour mark is
 decorative identity, never a connection or activity indicator.
 
-The dock's persistent named edge control opens or collapses it. The Séances destination does not
-select a conversation for the live Bridge. One mounted Bridge retains its composer and subscriptions
-across work navigation. Legacy full focus suppresses
-the dock modal, resizing and collapse controls without overwriting saved side, width or open state.
-Leaving full focus for a wide work view reveals that conversation as its sidebar without replacing
-the saved open preference. Narrow work views retain the edge control and modal-sheet behavior.
-Public-note and investigation destinations remain separate work views beside the dock.
+#### Shared Memory panel
+
+One shell-owned **Memory** panel opens from Bridge or Séances without changing the live
+conversation or sending a request to a model. It distinguishes **Working material · this tab**,
+**Public notes**, and **Recall**. Working material reuses the bounded quotation collection;
+opening it makes no Archive request. Public notes and Recall reuse their existing typed controllers,
+explicit intake and promotion, current-access fences, and unknown-outcome recovery. They do not
+share a generic memory lifecycle. Promoted records are eligible under policy, not guaranteed inputs
+to a later Context. Recall selection does not prove consumption or provider transmission.
+
+The shell mounts each section lazily and preserves initialized managers while the panel is closed
+or another instrument is selected. Closing presentation does not replay or cancel a write. Legacy
+`/bridge?notes=...` links remain compatibility entries to the same public-note surface; no second
+manager is created. Section changes preserve drafts or require the existing explicit discard
+boundary. Source text, private quotations and queries do not enter browser storage. No action
+prefills public-note intake from a private conversation or admits conversation memory implicitly.
+
+The panel is a named modal drawer with keyboard dismissal, background inertness and opener
+return. Narrow layouts use one modal boundary at a time, preserving the mounted Bridge and its
+state while suspending its modal presentation. Current refusals clear protected projections through their owning controllers;
+late responses cannot restore them.
+
+#### Manual evaluation in Loom
+
+An exact Loom revision offers **Score** and **Evaluation** views. The initial evaluation task is
+**Manual output review**, explicitly retrospective and limited to retained output; it runs no
+new trial. The reader declares a bounded goal and criteria, freezes that review contract, chooses
+an exact Run, and records criterion verdicts, reasons and evidence limitations. Criteria written
+after a historical execution are never described as predeclared trial criteria. Run status,
+review completion and quality verdict remain separate, with `UNKNOWN` as the initial verdict.
+
+The full pinned Run manifest and inspection binding must match the displayed score. Output comes
+from an authorized exact Session snapshot and a supplied agent turn matching that Run, not a
+process-local Orb content projection. Missing, ambiguous, mismatched or refused reads stay
+unavailable; no latest-answer fallback or invented durable turn identity is permitted. Frozen
+source records bind exact quoted bytes, their digest, supplied Session/Run references and timestamp.
+
+The browser owns only a bounded document-local review draft and immutable completed review
+records, with visible export/discard actions and a document-exit warning. Reviewer identity is
+self-declared, not authenticated attribution. A completed record freezes criteria, source,
+declared reviewer, verdicts, rationale, limitations and timestamps. Regrading creates a new review
+revision with the same frozen criteria and output; changed criteria or reviewer require a new
+review and contract. JSON and readable Markdown export preserve those distinctions. Nothing is saved
+to Vessel or localStorage, and no browser record is presented as a durable Drift Outcome, measured
+workflow improvement, promotion decision or evidence that another revision reproduced a trajectory.
+[Drift](34-drift.md) continues to own the general trial and independent judgment contracts.
 
 #### Séance inspection and working material
 
@@ -337,7 +384,7 @@ refused, failed, and stale reads remain distinct; an unavailable identity never 
 conversation. Navigation and refresh fence late responses.
 
 Inspecting séance B leaves live Bridge A and its draft, pending offering, consent, and subscriptions
-unchanged. **Continue in Bridge** explicitly selects B in that same Bridge and opens its panel.
+unchanged. **Continue in Bridge** explicitly selects B in that same Bridge workspace.
 Creating a séance is an explicit operation; browsing the catalogue creates none. Compatibility
 Bridge session, Run, consent, Project, public-note, and investigation links keep their existing
 focus and recovery semantics.
@@ -464,9 +511,9 @@ identity, or persuasive copy cannot supply those contracts.
 ### Canvas portable board authoring
 
 [Canvas](../compositions/canvas/index.md) is the Composition for visual board authorship and
-reviewed transformations. `/canvas` is the primary creator workspace; `/atlas` is its Project
-catalogue. Opening a new Canvas explicitly creates a draft Project and blank primary board,
-without requiring a name or an existing undertaking. `/canvas/{project_id}` opens that exact
+reviewed transformations. Atlas is the entrance to Canvas authoring. `/canvas` remains the board
+workspace, and `/atlas` opens the Project catalogue. **New canvas** explicitly creates a draft
+Project and blank primary board without requiring a name or an existing undertaking. `/canvas/{project_id}` opens that exact
 Project; `/atlas/{project_id}` retains the directly addressable project record and existing
 activity-link intent. Projects without a board can acquire one without recreating their records.
 This initial workspace supports one primary board per Project.
@@ -537,8 +584,9 @@ remain evidence-backed claims in State of Work, independently of command/UI sche
 
 ### Atlas and continuity across Invocations
 
-Atlas is the catalogue of Canvas Projects. Their retained record maps Concerns: what needs attention, how it decomposes, where it is addressed, and what
-supports a judgment. A Concern can begin with an idea or question before any Project exists.
+The initial Atlas surface is the catalogue and retained record of Canvas Projects. A Project
+maps Concerns, how each decomposes, where it is addressed, and what supports a judgment.
+A Concern can begin with an idea or question before any Project exists.
 The independent Concern contract is [Designed](#independent-concerns-decomposition-and-addressing).
 The initial server-owned Project aggregate holds a
 brief, concerns, attributed assessments and decisions, a proposed next action, and explicit
@@ -589,6 +637,26 @@ does not establish whether that earlier write committed.
 [State](../state-of-the-work.md#atlas-projects) owns the delivered boundary. AI proposal generation,
 automatic concern coverage, autonomous continuation, graph clustering, and implicit shared
 Context remain outside this initial contract.
+
+#### Shared memory map
+
+The future Atlas opens on retained knowledge and its provenance. A shared ontology lets Atlas
+and the other instruments refer to the same authorized identities and explicitly typed
+relationships. A séance is a scoped subgraph with source provenance, projected as a map within
+Bridge. Projects and maps linking requirements, use cases, exact ADR revisions and acceptance
+evidence are further slices. A citation preserves its exact source and basis across those views.
+
+Canvas authors visual boards within Atlas. A board may display or help author a typed relation
+through a separately admitted action. Layout, ink, and visual proximity alone assert none.
+Saving or curating memory calls for explicit admission and attributable provenance.
+[Archive](27-memory.md) owns admission, lifecycle and Recall, and [Context](21-context.md) owns
+selection and assembly for an Invocation. The current public-source profile and document-local
+working material remain the only controls described by [Memory](../divination/altar/memory.md).
+The shared ontology, séance map, and generalized curation are future design.
+
+The browser uses each owner's supplied identities and evidence for cross-instrument links.
+Orb projects observed evidence scoped to actual Runs, including capture limits. Nexus projects
+readiness and physical transitions.
 
 ### Independent Concerns, decomposition, and addressing
 
@@ -991,6 +1059,9 @@ reconnect, delete, rejection, and resync preserve the authoritative semantic twi
 
 #### Loom workload and editing gate
 
+Loom's future workflow projection expands nested declared subgraphs until every declared agent
+is reachable. Context policy and Evaluation stay attached to the exact workflow revision.
+
 Loom’s designed editing workload is a workflow score. The registered Bridge and delegated-rite
 Scrolls place five and three stations over six and three permitted edges, respectively; the latter
 includes the [delegate's durable re-entry loop](28-workflow.md#pattern-identity). Admitted Suite
@@ -1054,11 +1125,22 @@ same contract; it is not a route to rewriting the browser shell.
 ### Canonical appearance and bounded palette configuration
 
 The canonical Altar has one complete built-in appearance: **LychD Dark**. Dark is the product
-default and the only appearance Core currently designs, releases, and supports. The document and
+default and the supported surface, text, focus and status palette. The document and
 native controls use a dark colour scheme; Core does not follow `prefers-color-scheme`, expose a
 light/system selector, or create presentation state merely to imply choice. “Readable by day and
 night” remains an acceptance target requiring contrast plus bright- and dim-environment browser
 receipts, not a conclusion inferred from dark tokens.
+
+The shell's **Appearance** control offers three reviewed decorative accent IDs: **Violet**
+(default), **Iris**, and **Neutral**, plus an explicit reset. Only decorative identity treatment
+changes; text, surfaces, controls, focus, readiness, activity, warning and refusal keep their
+canonical semantic roles. Fixed brand artwork and authored Canvas ink retain their colours.
+The typed preference is local to this browser: a versioned allowlisted ID in localStorage, then
+the canonical default when absent, invalid or unavailable. It is read after mount, never from
+operator settings or an extension; explicit selection and reset take precedence in the current
+document even when storage is unavailable. Cross-tab updates accept only that same closed grammar.
+No colour strings, selectors, assets, opacity, layout or executable content can enter it. This is
+an accent preference rather than a complete theme editor or a light/system selector.
 
 The styling boundary nevertheless stays configurable in one deliberately narrow direction. A
 future operator-local palette may provide a partial map over an allowlisted set of semantic colour
@@ -1086,8 +1168,8 @@ runtime CSS plug-in surface.
 
 Palette choice is local presentation configuration. It never changes a Run, Pattern, event,
 artifact, consent, authority, status, or retained evidence, and it cannot remove their textual and
-structural cues. The current implementation has only the fixed LychD Dark palette and no operator
-override source; [State](../state-of-the-work.md#altar-and-observability) owns that boundary.
+structural cues. The supported decorative preference does not establish the future operator
+override source; [State](../state-of-the-work.md#altar-and-observability) owns delivery.
 
 ### Interface locale and content language
 
@@ -1132,8 +1214,8 @@ owns the exact material boundary.
 ### Build boundary, security, and reopening
 
 Development runs Vite on `127.0.0.1:5173`, proxying `/api` and `/schema` to the loopback Vessel.
-Production serves static Séances, Canvas, Atlas, Bridge, Orb, Nexus, and Loom shells; unknown APIs and retired paths stay
-404. Every operation that raises a runtime not-found across those verticals declares the shared JSON
+Production serves static Bridge, Séances, Atlas, Canvas, Loom, Nexus, and Orb shells. Unknown
+APIs and retired paths stay 404. Every operation that raises a runtime not-found across those verticals declares the shared JSON
 `FrameworkError` contract. `npm ci`, OpenAPI and notice generation, compilation, and Python build share a release source.
 Audit verifies source identity, compiled `index.html`, and archive notices—not a real browser or
 running image. Only `src/lychd/public/_app` is broadly mounted; `/altar-lightning.svg`,

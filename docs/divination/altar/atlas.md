@@ -5,7 +5,7 @@ icon: material/map-outline
 
 # :material-map-outline: Atlas
 
-**Atlas is the catalogue of Canvas projects.** Its pinned first entry is LychD's own Canvas,
+**Atlas opens the catalogue of Canvas projects.** Its pinned first entry is LychD's own Canvas,
 with a curated static project map. Search, filters and pagination apply to the loaded user
 collection while that entry remains available. Open a project to draw on its Canvas, or open
 its **Project record** directly to inspect its brief, concerns, decisions and related activity.
@@ -30,8 +30,9 @@ distinguish understanding from the ability to modify, replace, or recover a comp
 
 ## Put an undertaking on the map
 
-Open **Canvas** in the [Altar](index.md#bring-one-intent) navigation, then **Atlas** for the catalogue.
-**New Canvas** creates a draft project with a blank board immediately; a name and brief can follow.
+Open **Atlas** in the [Altar](index.md#bring-one-intent) masthead. **Open Canvas →** enters the board
+workspace. **New canvas** creates a draft project with a blank board immediately; a name and brief
+can follow.
 Keep the project when it is worth retaining in your working collection, or discard an eligible
 draft to remove it from the catalogue. Discard retains a recoverable account, and cannot remove
 LychD, a kept project, or existing planning records. In the Project record, describe the
@@ -159,6 +160,25 @@ relations remain distinct. Larger collection limits and catalogue-wide search ne
 server contract; hiding rows cannot create that support. This composition and its scale checks
 are targets under [Frontend](../../adr/15-frontend.md#reading-hierarchy-and-visual-direction), not
 additional delivered controls.
+
+## The shared memory map
+
+In the future design, Atlas opens on retained knowledge and its sources. Recall can bring a
+retained decision and its nearby relationships into view, including an earlier decision it
+superseded. A Project is one slice of that map, and a retained finding can appear in several
+slices through the same source reference. A map of requirements, use cases, accepted ADRs and
+acceptance evidence can show where a claim came from, what addresses it, and which judgments
+are still open. A
+[séance map](seances.md#map-a-seance) uses the same identities inside Bridge, within the séance's
+scope and access.
+
+Canvas is the authoring surface inside Atlas. A reader may sketch an idea before asserting a
+relationship. A typed relation needs a deliberate, attributable action and exact source references.
+In this design, a reader could review a finding from a séance, retain it with its source, then
+explicitly attach a later Recall result to a conversation. Archive governs memory admission,
+correction and [Recall](memory.md#recall-and-inspect-evidence). Context governs what enters an
+Invocation. Today's Atlas provides project records and board access. The shared map and generalized
+memory curation are future design.
 
 ## Concerns before a Project
 

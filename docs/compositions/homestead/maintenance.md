@@ -23,9 +23,9 @@ A human or droid works within that envelope. For controller-backed work, the loc
 
 ## Admit an inspection channel for its purpose
 
-A future [Tether](../../sepulcher/extensions/tether.md) route could carry private inspection and exact approved controls. Principal identity and effect authorization would still be validated independently of network access. A public dashboard is never the fallback for that private route.
+A future [Tether](../../sepulcher/aspects/tether.md) route could carry private inspection and exact approved controls. Principal identity and effect authorization would still be validated independently of network access. A public dashboard is never the fallback for that private route.
 
-Where a camera is involved, its admission specifies the purpose, masks, active hours, viewers, and retention. Face recognition, neighbour surveillance, ambient audio, public streaming, and indefinite retention are absent by default. [Sight](../../sepulcher/extensions/prism/sight.md) may analyze an admitted feed; authority over the camera, site, maintenance work, and droid remains separately owned. An inspection view supplies evidence without extending the work order.
+Where a camera is involved, its admission specifies the purpose, masks, active hours, viewers, and retention. Face recognition, neighbour surveillance, ambient audio, public streaming, and indefinite retention are absent by default. [Sight](../../sepulcher/aspects/prism/sight.md) may analyze an admitted feed; authority over the camera, site, maintenance work, and droid remains separately owned. An inspection view supplies evidence without extending the work order.
 
 ## Verify the effect before closing the work
 
