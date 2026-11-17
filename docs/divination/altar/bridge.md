@@ -5,8 +5,8 @@ icon: material/bridge
 
 # :material-bridge: Bridge
 
-Use Bridge to offer an Intent and stay with the answer as you inspect other Altar instruments or
-applications. Its session, or séance, holds the continuing conversation. Each admitted turn opens
+Use Bridge to offer an Intent and follow the answer. Its session, or séance, holds the continuing
+conversation. Each admitted turn opens
 its own [Circle](circle.md), whose Run lets you follow that one request through to its result.
 
 Bridge is ordinarily where you return to **[Primus](../../lexicon/inner-tongue.md#primus)**,
@@ -17,13 +17,16 @@ proposal in conversation. **Save names** applies the reviewed choice to later ad
 closing the ceremony leaves conversation available. Further Agents and Personas can contribute
 to the work while this central relation continues.
 
-Choose [**Séances**](seances.md) in the top navigation for the conversation catalogue and retained
-reading workspace. The dock's **Open Séance** link opens its actual supplied conversation there.
-Inspection leaves the live Bridge selection unchanged until **Continue in Bridge** is chosen.
-Existing full-focus `/bridge` links retain **Pinned** and **Recent conversations** beside the
-live thread. Pins stay in this browser and store only session identities; an older unloaded pin
-shows its identity until its metadata is supplied. Use **Load more conversations** for older
-archive pages. The order follows creation time, not last activity.
+Choose **Bridge** in the masthead to open the full conversation workspace. The link returns
+to the last explicitly selected conversation in this browser document. **Pinned** and
+**Recent conversations** stay beside the live thread. Pins store only session identities in
+this browser. An older unloaded pin shows its identity until its metadata is supplied.
+**Load more conversations** reads older pages in creation order.
+
+Choose [**Browse séances**](seances.md) in the full workspace toolbar for the catalogue and
+retained reading workspace. The dock's **Open Séance** opens the actual supplied conversation
+there. Inspection leaves the live Bridge selection in place until **Continue in Bridge** is
+chosen.
 
 Open the side panel with the named **Bridge** control at the work area's edge. New layouts start on the left;
 a saved side is preserved. Resize its divider, choose the left or right side,
@@ -76,7 +79,7 @@ Accepted names are stored by the Vessel for this authenticated operator; they ar
 labels. Later admitted Bridge turns receive the saved names. Reopening the ceremony and saving a
 change updates future turns; an already admitted or resumed Run retains its original naming
 snapshot. Names are forms of address, separate from your login, Principal, and Sigil authority.
-[Mirror](../../sepulcher/extensions/mirror.md) keeps the distinction from full Persona lineage.
+[Mirror](../../sepulcher/aspects/mirror.md) keeps the distinction from full Persona lineage.
 
 ## Offer one Intent {#follow-a-turn-to-settlement}
 
@@ -336,11 +339,17 @@ identity = "local-notes-owner"
 
 Configuration binds the trusted local caller to that owner; the API cannot supply another subject.
 Changing the namespace's owner or policy revision does not migrate existing notes. Follow the
-normal [configuration lifecycle](../../sepulcher/extensions/weaver/index.md#choose-a-bridge-capability)
+normal [configuration lifecycle](../../sepulcher/aspects/weaver/index.md#choose-a-bridge-capability)
 when changing the selected revision. An already admitted Run keeps its original profile and
 capability; changed current authority can refuse its continuation.
 
 ### Manage public notes
+
+Open **Memory** in Bridge or Séances, then choose **Public notes**. This is the same retained
+manager across instruments; closing the drawer keeps its current draft and recovery state for
+the open browser document. The existing public-note links below remain compatibility entries.
+[Memory](memory.md) distinguishes the document-local quotation collection, public-note lifecycle
+and explicit Recall.
 
 Choose **Manage public notes** in Bridge. The **Configured profile** identifies the collection;
 **Current Bridge default** separately says whether the actual default requests this exact profile.
@@ -483,6 +492,9 @@ query and threshold; completion never launches it automatically.
 
 ### Recall semantic sources
 
+Choose **Recall** in the shared [Memory panel](memory.md), or follow the legacy exact focus below.
+Opening the section does not submit a query or send an answer request.
+
 Choose **Recall public sources** in Bridge, or open `/bridge?notes=recall`. This separate view
 returns attributed public-note sources; it does not generate an answer or admit a Run. Ordinary
 revision 3 public-note answers remain lexical. Opening the view reads only the authorized configured
@@ -521,7 +533,7 @@ offerings and Consent.
 The separate revision 5 uses the configured semantic generation to supply sources to a native
 answer workflow. Its [delivery record](../../state-of-the-work.md#karma-semantic-memory) separates
 component, PostgreSQL and actual model acceptance. Enable it deliberately through the normal
-[configuration lifecycle](../../sepulcher/extensions/weaver/index.md#choose-a-bridge-capability);
+[configuration lifecycle](../../sepulcher/aspects/weaver/index.md#choose-a-bridge-capability);
 opening **Recall public sources** does not change conversation routing.
 
 Use the existing independent `archive.profile`, `archive.derivation` and `archive.semantic = true`
@@ -589,7 +601,7 @@ the question on the next line:
 What does this page claim?
 ```
 
-With the opt-in [Scout profile](../../sepulcher/extensions/scout.md#public-page-answers), offer
+With the opt-in [Scout profile](../../sepulcher/aspects/scout.md#public-page-answers), offer
 `/read-public` followed by one exact public HTTPS URL, then a newline and your question. Review
 the complete URL, resolver disclosure, limits and local answer capability on the consent card
 before approving. The answer may quote the page and is retained in this conversation.
@@ -648,7 +660,8 @@ selection stays accessible while secondary metadata unfolds on demand.
 Judge the composition by what survives a detour: returning from Orb should recover the originating
 Run while preserving the later draft and the reader's place. Project origin, saved membership,
 and material in model Context must remain distinguishable. Circle's links should carry the reader
-to the owning view; its fuller workspace remains a separate design.
+to the owning view. The future [séance map](seances.md#map-a-seance) would show scoped relationships
+with source provenance. A fuller Circle would gather the lenses for one admitted Invocation.
 
 Acceptance case: lose an offering's admission response, write a later draft, inspect another
 instrument, and attend to consent in a different session. Return to the original session with
