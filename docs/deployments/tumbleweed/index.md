@@ -557,11 +557,10 @@ ssh lychd@BUILD_HOST "podman save --format oci-archive localhost/lychd:$REV" \
 ```
 
 Each host's image role refuses a different image under the campaign tag. It checks the transferred
-SHA-256 before `podman load` and the exact image ID and label afterwards. Set
-`lychd_floor_enable_network_online: true` in the host variables. On Tumbleweed Server nothing else
-pulls `network-online.target` into boot, so rootless Podman's
-`podman-user-wait-network-online.service` times out. The floor links the target into
-`multi-user.target.wants` and starts it once; it changes no network configuration.
+SHA-256 before `podman load` and the exact image ID and label afterwards. For offline Core starts,
+stage the configured PostgreSQL image as well. For a workload that waits for the system network at
+startup, set `lychd_floor_enable_network_online: true` in the host variables if the target is not
+already part of boot. The floor links it into `multi-user.target.wants` and starts it once.
 
 ```bash
 ANSIBLE_HOME="$LYCHD_DEPLOY_WORK/ansible" \

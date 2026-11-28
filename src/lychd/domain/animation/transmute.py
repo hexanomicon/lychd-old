@@ -213,7 +213,7 @@ class Transmuter:
         runtime_plans: Sequence[RuntimePlan] | None = None,
         native_relays: Mapping[str, NativeRelayContainer] | None = None,
     ) -> list[QuadletBase]:
-        """Compile the Pod services and shared targets for the admitted Linux placement mix."""
+        """Compile the Linux placement mix with explicit local dependencies for Core startup."""
         from lychd.config.runes.registry import RuneRegistry
 
         settings = self._settings
@@ -427,6 +427,7 @@ class Transmuter:
         return QuadletPod(
             publish_ports=ports,
             shm_size=self._format_memory_size(shared_memory_bytes) if shared_memory_bytes else None,
+            implicit_network_dependencies=False,
         )
 
     def _format_memory_size(self, size_bytes: int) -> str:
@@ -512,6 +513,7 @@ class Transmuter:
             description="The Vessel (LychD Application Kernel)",
             image=settings.server.web.image,
             container_name="lychd-vessel",
+            implicit_network_dependencies=False,
             pod=LYCHD_POD_QUADLET,
             user="%U",
             read_only=True,
@@ -545,6 +547,7 @@ class Transmuter:
             description="The Phylactery (Postgres & PgVector)",
             image=settings.server.database.image,
             container_name="lychd-phylactery",
+            implicit_network_dependencies=False,
             pod=LYCHD_POD_QUADLET,
             user="postgres",
             volumes=[MountData.from_str(data_mount), MountData.from_str(init_mount), MountData.from_str(hba_mount)],
@@ -568,6 +571,7 @@ class Transmuter:
             description="LychD Phylactery Migration Gate",
             image=settings.server.web.image,
             container_name="lychd-migrate",
+            implicit_network_dependencies=False,
             pod=LYCHD_POD_QUADLET,
             user="%U",
             read_only=True,

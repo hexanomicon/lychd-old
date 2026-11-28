@@ -357,7 +357,12 @@ an installation separately under its actual ownership.
 ## The Awakening — draw the Circle and make the First Invocation {#the-awakening}
 
 The body is bound but still. Normal caged startup brings up the pod, PostgreSQL **Phylactery**,
-migration gate, Host Reactor, and Vessel web process:
+migration gate, Host Reactor, and Vessel web process. The Core Quadlets skip Podman's implicit
+wait for the host network. For an offline start, build or load the configured Vessel image and
+stage the configured PostgreSQL image beforehand. To stage the default PostgreSQL image while
+online, run `podman pull docker.io/pgvector/pgvector:pg18-trixie`.
+
+Run the startup command from the same checkout used for binding.
 
 ```bash
 uv run --extra postgres-binary lychd start
