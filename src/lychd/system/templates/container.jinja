@@ -19,6 +19,11 @@ After={{ after | join(' ') }}
 Conflicts={{ conflicts | join(' ') }}
 {% endif %}
 
+{% if not implicit_network_dependencies %}
+[Quadlet]
+DefaultDependencies=false
+
+{% endif %}
 [Container]
 {% if pod %}
 Pod={{ pod }}

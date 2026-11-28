@@ -78,6 +78,11 @@ Soulstone. Core ordering starts Phylactery, then the migration gate, then the Ve
 `persistent_resident` Animator targets join normal boot; dedicated non-residents require the
 Orchestrator or explicit break-glass operator action.
 
+Bind disables Quadlet's implicit host-network startup dependency on the Core pod, Phylactery,
+migration gate, and Vessel. With their images staged locally, these units can start as soon as
+their own dependencies are ready. Separately compiled containers retain their owner-specific
+startup and image policies.
+
 `groups`, `concurrency.conflict_domains`, and `alliances` are different declarations. Groups make
 an operator-facing Coven; conflict domains declare finite-hardware exclusion; alliances grant
 neither. The compiler forms the exact conflict graph: an explicit empty set declares coexistence;
