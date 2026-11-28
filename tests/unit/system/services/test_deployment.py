@@ -446,6 +446,44 @@ def test_native_acceptance_failure_is_nonzero_without_secret_output(mocker: Mock
     assert '"ok": false' in result.output
 
 
+@pytest.mark.parametrize("tether", [False, True])
+def test_deployment_acceptance_checks_host_network_only_for_tether(
+    mocker: MockerFixture, tmp_path: Path, tether: bool
+) -> None:
+    from lychd.config.settings.root import get_settings
+    from lychd.system.services.deployment_acceptance import verify_deployment
+
+    service = object.__new__(DeploymentInspectionService)
+    settings = get_settings()
+    request = DeploymentRequest(
+        REVISION,
+        verify=True,
+        profile="tether-container-v1" if tether else "empty-extensions-container",
+        intent_path=tmp_path / "tether.toml" if tether else None,
+        tether_image_id=IMAGE if tether else None,
+    )
+    observations = [f"LISTEN 0 128 127.0.0.1:{settings.server.port} 0.0.0.0:*", IMAGE, "2\nlychd_runtime:false"]
+    if tether:
+        observations.insert(0, "inactive")
+    mocker.patch.object(service, "run", side_effect=observations)
+    mocker.patch(
+        "lychd.system.services.deployment_acceptance.storage_check", return_value={"name": "storage", "ok": True}
+    )
+    mocker.patch("lychd.system.services.deployment_acceptance.api_checks", return_value=[])
+
+    checks = verify_deployment(
+        service,
+        settings=settings,
+        request=request,
+        units={"lychd-migrate.service": unit(name="lychd-migrate.service")},
+        image={"id": IMAGE, "revision": REVISION},
+        active_units=set(),
+    )
+
+    failures = [check for check in checks if not check["ok"]]
+    assert failures == ([{"name": "host.network-online", "ok": False, "detail": "inactive"}] if tether else [])
+
+
 def test_path_units_use_their_actual_waiting_state_and_common_properties(mocker: MockerFixture) -> None:
     service = object.__new__(DeploymentInspectionService)
     probe = mocker.patch.object(

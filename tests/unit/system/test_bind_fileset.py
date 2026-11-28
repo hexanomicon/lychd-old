@@ -100,6 +100,21 @@ def test_bind_fileset_parity(scenario: str, tmp_path: Path) -> None:
     assert actual == existing[scenario]
 
 
+def test_core_quadlets_skip_implicit_network_wait(tmp_path: Path) -> None:
+    manifests = _transmute(phoenix_active=True)
+    _write_and_collect(manifests, tmp_path)
+    quadlet_dir = tmp_path / "containers"
+
+    for filename in ("lychd.pod", "lychd-phylactery.container", "lychd-migrate.container", "lychd-vessel.container"):
+        unit = (quadlet_dir / filename).read_text(encoding="utf-8")
+        assert "[Quadlet]\nDefaultDependencies=false\n" in unit, filename
+        assert "network-online.target" not in unit, filename
+
+    for filename in ("lychd-resident.container", "lychd-phoenix.container"):
+        unit = (quadlet_dir / filename).read_text(encoding="utf-8")
+        assert "DefaultDependencies=" not in unit, filename
+
+
 def test_phoenix_safe_custom_name_reaches_quadlet_filename(tmp_path: Path) -> None:
     name = "phoenix-eye.v2"
     manifests = _transmute(phoenix_active=True, phoenix_name=name)
