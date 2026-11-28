@@ -193,7 +193,7 @@ def verify_deployment(
     image: dict[str, str],
     active_units: set[str],
 ) -> list[dict[str, Any]]:
-    """Observe acceptance; failures never initiate recovery or lifecycle effects."""
+    """Verify runtime readiness for the selected deployment profile."""
     from lychd.system.services.deployment import DeploymentObservationError
 
     checks = [
@@ -217,14 +217,16 @@ def verify_deployment(
         }
     )
     try:
-        network = service.run("systemctl", "show", "network-online.target", "--property=ActiveState", "--value").strip()
-        checks.append(
-            {
-                "name": "host.network-online",
-                "ok": network == "active",
-                "detail": network if network in {"active", "inactive", "failed"} else "unknown",
-            }
-        )
+        if request.profile == "tether-container-v1":
+            network = service.run("systemctl", "show", "network-online.target", "--property=ActiveState", "--value")
+            state = network.strip()
+            checks.append(
+                {
+                    "name": "host.network-online",
+                    "ok": state == "active",
+                    "detail": state if state in {"active", "inactive", "failed"} else "unknown",
+                }
+            )
         listeners: list[str] = []
         for line in service.run("ss", "-Hltn").splitlines():
             fields = line.split()

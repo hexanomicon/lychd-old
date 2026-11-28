@@ -1,6 +1,11 @@
 [Unit]
 Description={{ description }}
 
+{% if not implicit_network_dependencies %}
+[Quadlet]
+DefaultDependencies=false
+
+{% endif %}
 [Pod]
 PodName={{ pod_name }}
 {% if user_ns %}

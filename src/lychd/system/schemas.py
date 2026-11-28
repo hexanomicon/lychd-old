@@ -297,6 +297,9 @@ class QuadletContainer(QuadletBase):
     binds_to: list[str] = Field(default_factory=list)
     conflicts: list[str] = Field(default_factory=list, description="The Law of Exclusivity")
 
+    # [Quadlet] section
+    implicit_network_dependencies: bool = True
+
     # [Container] section
     image: str
     container_name: str
@@ -486,6 +489,7 @@ class QuadletPod(QuadletBase):
     publish_ports: list[str] = Field(default_factory=list)
     user_ns: str | None = "keep-id"
     shm_size: str | None = None
+    implicit_network_dependencies: bool = True
 
     # [Install] section
     wanted_by: list[str] = Field(default_factory=lambda: ["default.target"])
