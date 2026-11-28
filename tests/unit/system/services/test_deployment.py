@@ -448,7 +448,7 @@ def test_native_acceptance_failure_is_nonzero_without_secret_output(mocker: Mock
 
 @pytest.mark.parametrize("tether", [False, True])
 def test_deployment_acceptance_checks_host_network_only_for_tether(
-    mocker: MockerFixture, tmp_path: Path, tether: bool
+    mocker: MockerFixture, tmp_path: Path, *, tether: bool
 ) -> None:
     from lychd.config.settings.root import get_settings
     from lychd.system.services.deployment_acceptance import verify_deployment
