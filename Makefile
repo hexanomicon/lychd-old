@@ -100,6 +100,7 @@ CONTAINER_TEST_TARGETS ?= tests/integration/test_db_consent_pg.py \
 	tests/integration/test_db_run_ledger_pg.py \
 	tests/integration/test_bridge_admission_identity_pg.py \
 	tests/integration/test_bridge_admission_index_pg.py \
+	tests/integration/test_terminal_checkpoint_recovery_pg.py \
 	tests/integration/test_delegated_process_recovery_pg.py \
 	tests/integration/test_delegated_cli_v2_pg.py \
 	tests/integration/test_delegated_host_disposition_pg.py \
