@@ -1229,13 +1229,21 @@ class NativeTetherService:
 
     @staticmethod
     def _require_peer_closed(config: Any, observed: dict[str, Any], peer: OfferedPeer) -> None:
-        """Require WireGuard removal and zero established streams for this peer."""
+        """Require WireGuard removal and an explicit relay count map proving this peer has no streams."""
         if config.role == "wireguard" and peer.public_key in observed.get("peer_public_keys", [peer.public_key]):
             message = "WireGuard peer closure remains incomplete"
             raise TetherError(message)
-        if config.role == "offered-relay" and observed.get("streams", {}).get(peer.id, 0) != 0:
-            message = "Offered peer streams remain active"
-            raise TetherError(message)
+        if config.role == "offered-relay":
+            streams = observed.get("streams")
+            if not isinstance(streams, dict) or any(
+                not isinstance(name, str) or not name or type(count) is not int or count < 0
+                for name, count in streams.items()
+            ):
+                message = "Offered relay lacks a valid stream count observation"
+                raise TetherError(message)
+            if streams.get(peer.id, 0) != 0:
+                message = "Offered peer streams remain active"
+                raise TetherError(message)
 
     def _revocation_acknowledge(self, state: NativeState, before: NativeState, operation: str) -> None:
         """Prove peer closure from retained authority without depending on fresh grants."""

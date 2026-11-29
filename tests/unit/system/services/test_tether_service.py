@@ -30,6 +30,7 @@ from lychd.system.services.tether.service import NativeState, NativeTetherServic
 
 if TYPE_CHECKING:
     from lychd.domain.tether.compiler import TetherDeployment
+    from lychd.domain.tether.models import OfferedService
     from lychd.system.services.tether.custody import TetherCustody
     from lychd.system.services.tether.host import TetherHost
 
@@ -703,7 +704,9 @@ def owner_peer(name: str, number: int) -> Any:
     )
 
 
-def add_offered_network(service: ServiceHarness, peers: tuple[Any, ...]) -> NativeState:
+def add_offered_network(
+    service: ServiceHarness, peers: tuple[Any, ...], services: tuple[OfferedService, ...] = ()
+) -> NativeState:
     from lychd.domain.tether.models import OfferedNetwork
 
     state = service.load_state()
@@ -714,6 +717,7 @@ def add_offered_network(service: ServiceHarness, peers: tuple[Any, ...]) -> Nati
         listen_address="192.0.2.10",
         listen_port=51820,
         private_key_ref="lychd-tether-home-private",
+        services=services,
     )
     rune = state.intent.rune.model_copy(update={"offered": offered})
     intent = state.intent.model_copy(update={"rune": rune, "offered_peers": peers})
@@ -723,6 +727,46 @@ def add_offered_network(service: ServiceHarness, peers: tuple[Any, ...]) -> Nati
     service.rune = rune
     service.save_state(updated)
     return updated
+
+
+@pytest.mark.parametrize(
+    "observation",
+    [
+        {},
+        {"streams": None},
+        {"streams": []},
+        {"streams": {"first": False}},
+        {"streams": {"first": 0.0}},
+        {"streams": {"first": "0"}},
+        {"streams": {"other": -1}},
+        {"streams": {"first": 1}},
+    ],
+)
+def test_peer_revocation_waits_for_valid_relay_counts(
+    lifecycle: Any, monkeypatch: pytest.MonkeyPatch, observation: dict[str, Any]
+) -> None:
+    from lychd.domain.tether.models import OfferedService
+
+    service, host = lifecycle
+    offered = OfferedService(id="tasks", listen_port=7443, backend_address="192.0.2.3", backend_port=443)
+    peer = owner_peer("first", 0).model_copy(update={"service_ids": ("tasks",), "owner_access": None})
+    other = owner_peer("other", 1).model_copy(update={"service_ids": ("tasks",), "owner_access": None})
+    state = add_offered_network(service, (peer, other), (offered,))
+    service._activate(state, ("home",))
+    relay = observation.copy()
+
+    def observe(config: Any) -> dict[str, Any]:
+        if config.role == "offered-relay":
+            return {"enabled": True, **relay}
+        assert config.role == "wireguard"
+        return {"enabled": True, "peer_public_keys": [other.public_key]}
+
+    monkeypatch.setattr(host, "observe", observe)
+    with pytest.raises(TetherError, match="pending"):
+        service.revoke("home", "first", "1")
+    assert service.load_state().revocations["home:first:1"]["status"] == "pending"
+    relay["streams"] = {"other": 2}
+    assert service.revoke("home", "first", "1")["physical_closure"] is True
 
 
 def test_hot_new_owner_preserves_other_peers_and_imported_incarnations(
