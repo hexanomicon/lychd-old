@@ -1068,11 +1068,12 @@ class IntercomStore:
         previous = task.terminal_record.get("context_id") if task.terminal_record else task.record.get("context_id")
         if record.get("context_id") is not None and previous not in {None, record["context_id"]}:
             _refuse("conflict")
-        if task.local_status == "terminal" or (task.terminal_record and task.terminal_record.get("terminal") is True):
-            return
-        if record.get("foreign_status") is not None:
-            task.foreign_status = _text(record["foreign_status"], 32)
-        task.terminal_record = {**record, "context_id": record.get("context_id") or previous}
+        terminal = task.local_status == "terminal" or (task.terminal_record or {}).get("terminal") is True
+        if record.get("foreign_status") is not None and (not terminal or task.foreign_status is None):
+            retained_status = (task.terminal_record or {}).get("foreign_status") if terminal else None
+            task.foreign_status = _text(retained_status or record["foreign_status"], 32)
+        if not terminal:
+            task.terminal_record = {**record, "context_id": record.get("context_id") or previous}
 
     @staticmethod
     def _adopt(task: IntercomTask, record: dict[str, Any]) -> None:  # noqa: C901 - ordered admission fences
