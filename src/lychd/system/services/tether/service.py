@@ -1234,8 +1234,9 @@ class NativeTetherService:
             message = "WireGuard peer closure remains incomplete"
             raise TetherError(message)
         if config.role == "offered-relay":
-            streams = observed.get("streams")
-            if not isinstance(streams, dict) or any(
+            raw_streams = observed.get("streams")
+            streams = cast("dict[object, object]", raw_streams) if isinstance(raw_streams, dict) else None
+            if streams is None or any(
                 not isinstance(name, str) or not name or type(count) is not int or count < 0
                 for name, count in streams.items()
             ):

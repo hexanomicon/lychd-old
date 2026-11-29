@@ -742,8 +742,9 @@ def add_offered_network(
         {"streams": {"first": 1}},
     ],
 )
+@pytest.mark.parametrize("closed_counts", [{"other": 2}, {"first": 0, "other": 2}])
 def test_peer_revocation_waits_for_valid_relay_counts(
-    lifecycle: Any, monkeypatch: pytest.MonkeyPatch, observation: dict[str, Any]
+    lifecycle: Any, monkeypatch: pytest.MonkeyPatch, observation: dict[str, Any], closed_counts: dict[str, int]
 ) -> None:
     from lychd.domain.tether.models import OfferedService
 
@@ -765,7 +766,7 @@ def test_peer_revocation_waits_for_valid_relay_counts(
     with pytest.raises(TetherError, match="pending"):
         service.revoke("home", "first", "1")
     assert service.load_state().revocations["home:first:1"]["status"] == "pending"
-    relay["streams"] = {"other": 2}
+    relay["streams"] = closed_counts
     assert service.revoke("home", "first", "1")["physical_closure"] is True
 
 

@@ -5,13 +5,22 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
+from lychd.config import QuadletConfig
+from lychd.config.settings.root import get_settings
+from lychd.domain.animation.protocols import CapabilityRegistry
+from lychd.domain.animation.schemas import GenericSoulstoneConfig
+from lychd.domain.animation.services.adapters.registry import RuntimeAdapterRegistry
+from lychd.domain.animation.transmute import Transmuter
 from lychd.domain.orchestration.actuator import RuntimePreconditionError, TransitionIntent
+from lychd.system.binding_sites import BindingSites
+from lychd.system.constants import PATH_RUNE_TEMPLATES_DIR
 from lychd.system.services.runtime_topology import RuntimeTopologyAttestor
+from lychd.system.services.scribe import OwnedBindings
+from lychd.system.services.scribe.rendering import BindingRenderer
 from lychd.system.services.systemctl_process import (
     SystemctlClientTimeoutError,
     wait_systemctl_client,
 )
-from tests.unit.system.services.test_runtime_topology import _owned_bindings, _registry, _stone
 
 if TYPE_CHECKING:
     from asyncio.subprocess import Process
@@ -81,11 +90,29 @@ async def test_topology_timeout_terminates_client_and_declines_before_effect(
         "lychd.system.services.runtime_topology.asyncio.create_subprocess_exec",
         return_value=process,
     )
+    stone = GenericSoulstoneConfig(
+        name="alpha",
+        quadlet=QuadletConfig(image="example/alpha:latest"),
+    )
+    sites = BindingSites(quadlet=tmp_path / "quadlet", systemd_user=tmp_path / "systemd")
+    sites.quadlet.mkdir()
+    source = sites.quadlet / "lychd-alpha.container"
+    compiler = Transmuter(settings=get_settings(), runtime_planner=RuntimeAdapterRegistry())
+    renderer = BindingRenderer(templates_dir=PATH_RUNE_TEMPLATES_DIR, sites=sites)
+    source.write_text(renderer.render_container(compiler.container_service(stone)))
+
+    registry = mocker.Mock(spec=CapabilityRegistry)
+    registry.list_soulstone_runes.return_value = [stone]
     attestor = RuntimeTopologyAttestor(
-        _registry([_stone("alpha", conflict_domains=[])]),
+        registry,
         systemctl_bin="/usr/bin/systemctl",
         systemctl_timeout_s=0.001,
-        owned_bindings_provider=lambda: _owned_bindings(tmp_path, "alpha"),
+        owned_bindings_provider=lambda: OwnedBindings(
+            receipt_present=True,
+            generation="sha256:test-generation",
+            quadlet_sources=(source,),
+            systemd_sources=(sites.systemd_user / "lychd-animator-alpha.target",),
+        ),
     )
     intent = TransitionIntent(
         config_generation="sha256:" + "a" * 64,
