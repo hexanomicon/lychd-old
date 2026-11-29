@@ -117,6 +117,10 @@ async def test_memory_session_boundaries_detach_nested_values() -> None:
 
     cast("dict[str, Any]", first.turns[0].fragments[0]["props"])["values"].append("read-view-write")
     cast("list[dict[str, Any]]", first.message_history[0]["parts"])[0]["text"] = "read-view-write"
+    history = await store.settled_history(created.id)
+    assert history == [{"parts": [{"text": "kept"}]}]
+    history[0]["parts"][0]["text"] = "history-read-write"
+    assert await store.settled_history("missing") == []
     second = await store.get_session(created.id)
     assert second is not None
     assert second.turns[0].fragments[0]["props"] == {"values": ["kept"]}
@@ -177,13 +181,15 @@ def test_db_record_normalizes_legacy_fragment_keys_into_inert_descriptors() -> N
 
 
 @pytest.mark.asyncio
-async def test_db_read_boundaries_treat_malformed_ids_as_absent() -> None:
+@pytest.mark.parametrize("malformed", ["not-a-uuid", "\ud800" * 32])
+async def test_db_read_boundaries_treat_malformed_ids_as_absent(malformed: str) -> None:
     def forbidden_factory() -> None:
         message = "Malformed identifiers must not reach PostgreSQL."
         raise AssertionError(message)
 
     store = DbBridgeSessionStore(cast("Any", forbidden_factory), sigil_name="magus")
 
-    assert await store.get_session("not-a-uuid") is None
-    assert await store.session_for_run("not-a-uuid") is None
-    assert await store.settled_turn_for_run("not-a-uuid") is None
+    assert await store.settled_history(malformed) == []
+    assert await store.get_session(malformed) is None
+    assert await store.session_for_run(malformed) is None
+    assert await store.settled_turn_for_run(malformed) is None

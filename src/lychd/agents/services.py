@@ -49,7 +49,9 @@ class TurnLedgerPort(Protocol):
         new_messages: list[Any],
     ) -> None: ...
 
-    async def get_session(self, session_id: str) -> Any | None: ...
+    async def settled_history(self, session_id: str) -> list[Any]:
+        """Return detached settled model messages in order, or an empty list for an unknown session."""
+        ...
 
 
 class ConsentLedgerPort(Protocol):

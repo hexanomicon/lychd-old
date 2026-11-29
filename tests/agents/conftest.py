@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pytest
 
 from lychd.agents.services import WorkflowServices, default_sigil
@@ -16,6 +18,9 @@ from tests.agents.fakes import (
     FakeRegistry,
     FakeTurns,
 )
+
+if TYPE_CHECKING:
+    from lychd.agents.services import TurnLedgerPort
 
 
 @pytest.fixture
@@ -42,7 +47,7 @@ def make_services(
     *,
     model: object,
     events: FakeEvents,
-    turns: FakeTurns,
+    turns: TurnLedgerPort,
     consents: FakeConsents,
     orchestrator: FakeOrchestrator,
     toolsets: tuple[object, ...] = (),

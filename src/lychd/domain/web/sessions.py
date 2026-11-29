@@ -104,6 +104,11 @@ class BridgeSessionStore:
         record = self._sessions.get(session_id)
         return deepcopy(record) if record is not None else None
 
+    async def settled_history(self, session_id: str) -> list[Any]:
+        """Detach the completed model history without copying the visible transcript."""
+        record = self._sessions.get(session_id)
+        return deepcopy(record.message_history) if record is not None else []
+
     async def list_sessions(self) -> list[SessionRecord]:
         """Return sessions newest-first."""
         records = sorted(self._sessions.values(), key=lambda record: record.created_at, reverse=True)

@@ -105,14 +105,6 @@ class BoundBridgeChatState(BridgeChatState):
         return self
 
 
-async def _session_history(session_id: str, turns: TurnLedgerPort) -> list[Any]:
-    """Return only completed Pydantic AI history, never optimistic display turns."""
-    session = await turns.get_session(session_id)
-    if session is None:
-        return []
-    return list(getattr(session, "message_history", []))
-
-
 def _fallback_reply(state: BridgeChatState) -> BridgeReply:
     """Report a stopped turn without denying effects completed before its bottleneck."""
     if state.bottleneck is not None:
@@ -204,7 +196,7 @@ class WeaveContext(BaseNode[BridgeChatState, WorkflowServices]):
             session_id=ctx.state.session_id,
             query=ctx.state.prompt,
             naming=ctx.state.naming,
-            history=await _session_history(ctx.state.session_id, ctx.deps.turns),
+            history=await ctx.deps.turns.settled_history(ctx.state.session_id),
         )
         ctx.state.history = assembled.state_window
         return Converse()

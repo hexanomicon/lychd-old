@@ -127,6 +127,16 @@ class DbBridgeSessionStore:
             row = await session.get(Session, row_id)
             return self._record(row) if row is not None else None
 
+    async def settled_history(self, session_id: str) -> list[Any]:
+        """Read the completed model messages without loading or decoding visible turns."""
+        try:
+            row_id = UUID(session_id)
+        except ValueError:
+            return []
+        async with self._session_factory() as session:
+            history = await session.scalar(select(Session.message_history).where(Session.id == row_id))
+            return list(history or [])
+
     async def list_sessions(self) -> list[SessionRecord]:
         """Return sessions newest-first with a stable UUID tiebreaker."""
         async with self._session_factory() as session:

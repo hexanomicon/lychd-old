@@ -1688,3 +1688,54 @@ async def test_settled_turn_projection_reads_only_the_latest_matching_agent_turn
             assert row is not None
             row.meta = malformed
         assert await store.settled_turn_for_run(uid) is None
+
+
+@pytest.mark.asyncio
+async def test_bridge_graph_recovers_model_history_independently_of_legacy_display_turns(
+    pg_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelRequest, ModelResponse, TextPart
+    from pydantic_ai.models.test import TestModel
+
+    from lychd.agents.workflows.bridge_chat import BRIDGE_CHAT_GRAPH, BridgeChatState, WeaveContext
+    from tests.agents.conftest import make_services
+    from tests.agents.fakes import FakeConsents, FakeEvents, FakeOrchestrator
+
+    store = DbBridgeSessionStore(pg_factory, sigil_name="magus")
+    owner = await store.create_session()
+    prior = ModelMessagesTypeAdapter.dump_python(
+        [ModelRequest.user_text_prompt("previous question"), ModelResponse(parts=[TextPart("previous answer")])],
+        mode="json",
+    )
+    async with pg_factory() as session, session.begin():
+        row = await session.get(Session, UUID(owner.id))
+        assert row is not None
+        row.meta = {"turns": [{"unsupported_legacy_entry": True}]}
+        row.message_history = prior
+
+    replacement = DbBridgeSessionStore(pg_factory, sigil_name="magus")
+    services = make_services(
+        model=TestModel(custom_output_args={"answer": "follow-up", "fragments": []}, call_tools=[]),
+        turns=replacement,
+        events=FakeEvents(),
+        consents=FakeConsents(),
+        orchestrator=FakeOrchestrator(),
+    )
+    state = BridgeChatState(session_id=owner.id, run_id="next-run", prompt="continue")
+    async with BRIDGE_CHAT_GRAPH.iter(inputs=WeaveContext(), state=state, deps=services) as run:
+        async for _ in run:
+            pass
+    assert run.output is not None
+    assert run.output.answer == "follow-up"
+    assert state.history == prior
+    assert await replacement.settled_history(str(UUID(int=0))) == []
+    async with pg_factory() as session:
+        row = await session.get(Session, UUID(owner.id))
+        assert row is not None
+        assert row.meta["turns"][0] == {"unsupported_legacy_entry": True}
+        assert row.meta["turns"][-1]["content"] == "follow-up"
+        assert row.message_history[: len(prior)] == prior
+        suffix = row.message_history[len(prior) :]
+        assert suffix
+        assert all(message["run_id"] == state.run_id for message in suffix)
+        assert await replacement.settled_history(UUID(owner.id).hex) == row.message_history

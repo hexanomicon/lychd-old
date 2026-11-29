@@ -8,6 +8,7 @@ None of them touches the network or a model — the whole suite runs with
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from copy import deepcopy
 from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, cast
@@ -200,6 +201,10 @@ class FakeTurns:
 
     def set_run_status(self, run_id: str, status: str) -> None:
         self.statuses[run_id] = status
+
+    async def settled_history(self, session_id: str) -> list[Any]:
+        session = self.sessions.get(session_id)
+        return deepcopy(session.message_history) if session is not None else []
 
     async def get_session(self, session_id: str) -> _FakeSession | None:
         return self.sessions.get(session_id)
