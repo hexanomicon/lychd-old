@@ -3089,8 +3089,8 @@ input, both owned containers were removed with observed 404 responses, and the u
 was removed. The maintained OCI record now binds that actual engine, image, source, paired
 network receipts and policy custody. The same proof limits apply; this does not replace the
 historical static/RSS or composed PostgreSQL qualifications or qualify production operation.
-The current Makefile, dependency declarations and lockfile differ from the inputs recorded on
-9 November. Qualifying the current OCI build requires a new occurrence.
+The current Makefile, dependency declarations, lockfile and paired authority receipt differ
+from the inputs recorded on 9 November. Qualifying these inputs together requires a new occurrence.
 
 A separate `scout-rss-extract@1` profile now projects strict UTF-8 RSS 2.0 into immutable
 channel/item observations in that same fixed child. It accepts three explicit XML media types;
