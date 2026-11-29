@@ -600,6 +600,64 @@ describe("Bridge route and stream ownership", () => {
     destination.unmount();
   });
 
+  it.each([
+    { returnToA: false, fails: false },
+    { returnToA: true, fails: false },
+    { returnToA: true, fails: true }
+  ])("discards a superseded séance creation (return to A: $returnToA, failure: $fails)", async ({ returnToA, fails }) => {
+    const creation = deferred<Awaited<ReturnType<typeof createBridgeSession>>>();
+    vi.mocked(createBridgeSession).mockReturnValueOnce(creation.promise);
+    const onNavigate = vi.fn();
+    const view = render(BridgeView, { sessionId: "session-a", onNavigate });
+    await screen.findByLabelText("Message");
+    await fireEvent.click(screen.getByRole("button", { name: /New Séance/ }));
+    expect(createBridgeSession).toHaveBeenCalledOnce();
+    await view.rerender({ sessionId: "session-b", onNavigate });
+    if (returnToA) await view.rerender({ sessionId: "session-a", onNavigate });
+
+    const omen = vi.fn();
+    window.addEventListener("altar:omen", omen);
+    try {
+      await act(() => {
+        if (fails) creation.reject(new Error("Late create failure"));
+        else creation.resolve({ session: snapshot("session-b").session! });
+      });
+      expect(onNavigate).not.toHaveBeenCalled();
+      expect(omen).not.toHaveBeenCalled();
+      expect((screen.getByRole("button", { name: /New Séance/ }) as HTMLButtonElement).disabled).toBe(false);
+    } finally {
+      window.removeEventListener("altar:omen", omen);
+      view.unmount();
+    }
+  });
+
+  it.each(["browser Back", "hidden panel", "reopened panel"])(
+    "preserves a newer %s intent before navigation props change",
+    async (intent) => {
+      const creation = deferred<Awaited<ReturnType<typeof createBridgeSession>>>();
+      vi.mocked(createBridgeSession).mockReturnValueOnce(creation.promise);
+      const onNavigate = vi.fn();
+      let visible = true;
+      const view = render(BridgeView, { sessionId: "session-a", onNavigate, isVisible: () => visible });
+      await screen.findByLabelText("Message");
+      await fireEvent.click(screen.getByRole("button", { name: /New Séance/ }));
+      if (intent === "browser Back") {
+        const navigate = vi.mocked(beforeNavigate).mock.calls.at(-1)![0];
+        navigate({ type: "popstate" } as Parameters<typeof navigate>[0]);
+      } else {
+        visible = false;
+        if (intent === "reopened panel") {
+          view.component.suspendVoice();
+          visible = true;
+        }
+      }
+      await act(() => creation.resolve({ session: snapshot("session-b").session! }));
+      expect(onNavigate).not.toHaveBeenCalled();
+      expect((screen.getByRole("button", { name: /New Séance/ }) as HTMLButtonElement).disabled).toBe(false);
+      view.unmount();
+    }
+  );
+
   it("does not mistake a pending or failed read for first use", async () => {
     let fail!: (reason: Error) => void;
     getSnapshotMock.mockReturnValueOnce(new Promise((_resolve, reject) => { fail = reject; }));

@@ -128,7 +128,9 @@
     return `/bridge/${encodeURIComponent(id)}${projectHint ? `?project=${encodeURIComponent(projectHint)}` : ""}`;
   }
   function selectConversation(event: MouseEvent, id: string) {
-    if (!onNavigate || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    conversationNavigationVersion++;
+    if (!onNavigate) return;
     event.preventDefault();
     invalidateVoiceContext();
     void Promise.resolve(onNavigate(id, projectHint ? `?project=${encodeURIComponent(projectHint)}` : ""))
@@ -136,6 +138,7 @@
   }
   let loading = $state(true);
   let creatingSession = $state(false);
+  let conversationNavigationVersion = 0;
   let error = $state("");
   let readError = $state("");
   let thread: HTMLDivElement | undefined;
@@ -216,7 +219,10 @@
   let contextEpoch = $state(0);
   let targetEpoch = $state(0);
   let voice = $state<ReturnType<typeof BridgeVoiceInput>>();
-  export function suspendVoice() { voice?.suspend(); }
+  export function suspendVoice() {
+    conversationNavigationVersion++;
+    voice?.suspend();
+  }
   $effect(() => {
     if (!visible) untrack(suspendVoice);
   });
@@ -243,7 +249,10 @@
     commandResult = null;
     notifyVoice();
   }
-  beforeNavigate(() => invalidateVoiceContext());
+  beforeNavigate(() => {
+    conversationNavigationVersion++;
+    invalidateVoiceContext();
+  });
   onMount(() => workCommands?.subscribe((target) => {
     commandTarget = target;
     targetEpoch += 1;
@@ -513,6 +522,7 @@
     const routeSessionId = sessionId;
     choosing;
     sourceHint; // An explicit source return requires a fresh retained read, even in the open dock.
+    conversationNavigationVersion++;
     untrack(() => void load(routeSessionId));
   });
 
@@ -640,10 +650,12 @@
   async function createSession() {
     if (creatingSession) return;
     creatingSession = true;
+    const version = conversationNavigationVersion;
+    const stillCurrent = () => !destroyed && version === conversationNavigationVersion && (isVisible?.() ?? visible);
     invalidateVoiceContext();
     try {
       const created = await createBridgeSession();
-      if (destroyed) return;
+      if (!stillCurrent()) return;
       if (onNavigate) {
         focusNewSession = created.session.id;
         await onNavigate(created.session.id, projectHint ? `?project=${encodeURIComponent(projectHint)}` : "", true);
@@ -654,7 +666,9 @@
         });
       }
     } catch (cause) {
-      if (!destroyed) omen(cause instanceof Error ? cause.message : "A séance could not be opened.");
+      if (stillCurrent()) {
+        omen(cause instanceof Error ? cause.message : "A séance could not be opened.");
+      }
     } finally {
       if (!destroyed) { creatingSession = false; notifyVoice(); }
     }
