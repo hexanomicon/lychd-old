@@ -55,3 +55,27 @@ def test_duplicate_fields_refuse_before_interpreting_either_value() -> None:
     text = json.dumps(_BRIEF)[:-1] + ',"script":"replacement"}'
     with pytest.raises(ValueError, match="Duplicate brief field"):
         ShortVideoBrief.from_wire(text)
+
+
+def test_short_fraction_roundtrips_at_the_wire_byte_limit() -> None:
+    fields = {
+        **_BRIEF,
+        "script": "é",
+        "not_before": "2026-11-19T18:00:00.1Z",
+        "latest_start_at": "2026-11-19T18:00:00.100001Z",
+    }
+
+    def wire(script: str) -> str:
+        return json.dumps({**fields, "script": script}, ensure_ascii=False, separators=(",", ":"))
+
+    padding = 8192 - len(wire("é").encode())
+    script = "é" * (1 + padding // 2) + "x" * (padding % 2)
+    encoded = wire(script)
+    assert len(encoded.encode()) == 8192
+    brief = ShortVideoBrief.from_wire(encoded)
+    assert len(brief.model_dump_json().encode()) == 8192
+    assert ShortVideoBrief.from_wire(brief.model_dump_json()) == brief
+    with pytest.raises(ValueError, match="wire limit"):
+        ShortVideoBrief.from_wire(wire(script + "x"))
+    with pytest.raises(ValueError, match="wire limit"):
+        ShortVideoBrief.model_validate({**fields, "script": script + "x"})

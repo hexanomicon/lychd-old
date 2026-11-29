@@ -7,7 +7,7 @@ import re
 from datetime import datetime
 from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator, model_validator
 
 _UTC_TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?(?:Z|\+00:00)")
 _MAX_WIRE_BYTES = 8192
@@ -59,12 +59,28 @@ class ShortVideoBrief(BaseModel):
             msg = "Invalid UTC timestamp."
             raise ValueError(msg) from None
 
+    @field_serializer("not_before", "latest_start_at", when_used="json-unless-none")
+    def compact_timestamp(self, value: datetime) -> str:
+        """Keep UTC wire bounds as precise as necessary, including at the byte limit."""
+        stamp = value.isoformat().removesuffix("+00:00")
+        if value.microsecond:
+            stamp = stamp.rstrip("0")
+        return stamp + "Z"
+
     @model_validator(mode="after")
     def paired_window(self) -> Self:
         if self.not_before is None and self.latest_start_at is None:
             return self
         if self.not_before is None or self.latest_start_at is None or self.latest_start_at <= self.not_before:
             msg = "A start window needs both UTC bounds in ascending order."
+            raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def bounded_export(self) -> Self:
+        """Keep normalized briefs within the transfer limit."""
+        if len(self.model_dump_json().encode("utf-8")) > _MAX_WIRE_BYTES:
+            msg = "Brief exceeds its wire limit."
             raise ValueError(msg)
         return self
 
