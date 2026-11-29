@@ -32,7 +32,7 @@
     const input = event.currentTarget as HTMLInputElement;
     const selected = Array.from(input.files ?? []);
     input.value = "";
-    for (const file of selected) await files.open(file);
+    await files.openBatch(selected);
     tree = true;
   }
 

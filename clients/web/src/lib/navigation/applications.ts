@@ -57,12 +57,13 @@ export const appPinsKey = "lychd.altar.application-pins.v1";
 export function readAppPins(raw: string | null): ApplicationId[] {
   try {
     const items: unknown = raw && JSON.parse(raw);
-    if (
-      Array.isArray(items) &&
-      items.length <= applications.length &&
-      items.every((id) => applications.some((app) => app.id === id))
-    ) {
-      return [...new Set(items)] as ApplicationId[];
+    if (Array.isArray(items) && items.every((id) => typeof id === "string")) {
+      const pins = new Set<ApplicationId>();
+      for (const id of items) {
+        const app = applications.find((app) => app.id === id);
+        if (app) pins.add(app.id);
+      }
+      if (items.length === 0 || pins.size > 0) return [...pins];
     }
   } catch {
     /* Fall back when a preference cannot be decoded. */

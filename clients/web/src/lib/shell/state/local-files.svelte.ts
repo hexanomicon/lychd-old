@@ -27,10 +27,9 @@ export function createLocalFiles() {
   let ordinal = 0;
   const current = $derived(files.find((file) => file.id === selected));
 
-  async function open(file: File) {
+  async function readFile(file: File) {
     if (file.size > byteLimit) {
-      notice = "Choose a text file up to 1 MiB.";
-      return;
+      return "Choose a text file up to 1 MiB.";
     }
     try {
       const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
@@ -46,10 +45,20 @@ export function createLocalFiles() {
       appendEntry(record, "Read", `Opened ${file.size} bytes from the selected file.`);
       files.push(record);
       selected = record.id;
-      notice = "";
+      return "";
     } catch {
-      notice = "Could not read this file as UTF-8 text. Choose a text file.";
+      return "Could not read this file as UTF-8 text. Choose a text file.";
     }
+  }
+
+  async function openBatch(selection: readonly File[]) {
+    if (!selection.length) return;
+    const failures: string[] = [];
+    for (const file of selection) {
+      const error = await readFile(file);
+      if (error) failures.push(selection.length === 1 ? error : `${file.name}: ${error}`);
+    }
+    notice = failures.join(" ");
   }
 
   function save() {
@@ -112,7 +121,10 @@ export function createLocalFiles() {
     select(id: number) {
       selected = id;
     },
-    open,
+    async open(file: File) {
+      await openBatch([file]);
+    },
+    openBatch,
     save,
     download,
   };

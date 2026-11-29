@@ -54,8 +54,12 @@
       title={filename}
       aria-label={`Audition ${name}: ${filename}`}
       onclick={() => {
-        if (player?.paused) void player.play().catch(() => (error = "Cannot play this file."));
-        else player?.pause();
+        if (player?.paused) {
+          const current = version;
+          void player.play().catch(() => {
+            if (current === version) error = "Cannot play this file.";
+          });
+        } else player?.pause();
       }}
     >
       {#if peaks}<svg viewBox="0 0 160 20" preserveAspectRatio="none" aria-hidden="true"
