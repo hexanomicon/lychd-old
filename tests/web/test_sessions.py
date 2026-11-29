@@ -191,5 +191,7 @@ async def test_db_read_boundaries_treat_malformed_ids_as_absent(malformed: str) 
 
     assert await store.settled_history(malformed) == []
     assert await store.get_session(malformed) is None
+    assert await store.resolve_session_id(malformed) is None
+    assert await store.admitted_user_turn(malformed, "run") is None
     assert await store.session_for_run(malformed) is None
     assert await store.settled_turn_for_run(malformed) is None

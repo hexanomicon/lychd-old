@@ -9,14 +9,16 @@ from uuid import UUID
 
 from sqlalchemy import and_, case, column, func, or_, select, true
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import defer
 
 from lychd.db.models import Run, Session
 from lychd.domain.web.sessions import SESSION_PAGE_SIZE, SessionRecord, SessionSummaryRecord, assert_compatible_turn
 
 if TYPE_CHECKING:
+    from sqlalchemy import ColumnElement
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-    from lychd.domain.web.schemas import BridgeTurn
+    from lychd.domain.web.schemas import BridgeTurn, TurnRole
 
 __all__ = ["DbBridgeSessionStore"]
 
@@ -137,6 +139,19 @@ class DbBridgeSessionStore:
             history = await session.scalar(select(Session.message_history).where(Session.id == row_id))
             return list(history or [])
 
+    async def resolve_session_id(self, session_id: str, *, sigil_name: str | None = None) -> str | None:
+        """Resolve existence and optional ownership without loading either transcript."""
+        try:
+            row_id = UUID(session_id)
+        except ValueError:
+            return None
+        statement = select(Session.id).where(Session.id == row_id)
+        if sigil_name is not None:
+            statement = statement.where(Session.sigil_name == sigil_name)
+        async with self._session_factory() as session:
+            stored = await session.scalar(statement)
+            return str(stored) if stored is not None else None
+
     async def list_sessions(self) -> list[SessionRecord]:
         """Return sessions newest-first with a stable UUID tiebreaker."""
         async with self._session_factory() as session:
@@ -180,8 +195,11 @@ class DbBridgeSessionStore:
     async def _append_turn(self, session_id: str, turn: BridgeTurn, new_messages: list[Any]) -> None:
         """Use one locked admission decision for the visible turn and optional history suffix."""
         sid = UUID(session_id)
+        statement = select(Session).where(Session.id == sid).with_for_update()
+        if not new_messages:
+            statement = statement.options(defer(Session.message_history, raiseload=True))
         async with self._session_factory() as session, session.begin():
-            row = await session.scalar(select(Session).where(Session.id == sid).with_for_update())
+            row = await session.scalar(statement)
             if row is None:
                 return
             meta: dict[str, Any] = dict(row.meta or {})
@@ -212,6 +230,18 @@ class DbBridgeSessionStore:
             row_id = UUID(run_id)
         except ValueError:
             return None
+        owner = select(Run.session_id).where(Run.id == row_id).scalar_subquery()
+        return await self._latest_turn(Session.id == owner, run_id, "agent")
+
+    async def admitted_user_turn(self, session_id: str, run_id: str) -> BridgeTurn | None:
+        """Return the retained submitted turn from this session, including exact replays."""
+        try:
+            row_id = UUID(session_id)
+        except ValueError:
+            return None
+        return await self._latest_turn(Session.id == row_id, run_id, "user")
+
+    async def _latest_turn(self, owner: ColumnElement[bool], run_id: str, role: TurnRole) -> BridgeTurn | None:
         raw = Session.meta["turns"]
         # Older rows can lack the array or contain an explicit JSON null.
         turns = (
@@ -223,10 +253,9 @@ class DbBridgeSessionStore:
         turn = turns.c.turn
         statement = (
             select(turn)
-            .select_from(Run)
-            .join(Session, Session.id == Run.session_id)
+            .select_from(Session)
             .join(turns, true())
-            .where(Run.id == row_id, turn.contains({"run_id": run_id, "role": "agent"}))
+            .where(owner, turn.contains({"run_id": run_id, "role": role}))
             .order_by(turns.c.position.desc())
             .limit(1)
         )

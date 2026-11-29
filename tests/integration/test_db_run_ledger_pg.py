@@ -1680,6 +1680,12 @@ async def test_settled_turn_projection_reads_only_the_latest_matching_agent_turn
     turn = await store.settled_turn_for_run(uid)
     assert turn is not None
     assert (turn.run_id, turn.content) == (uid, "latest")
+    assert await store.resolve_session_id(UUID(owner.id).hex, sigil_name="magus") == owner.id
+    assert await store.resolve_session_id(owner.id, sigil_name="another") is None
+    submitted = await store.admitted_user_turn(owner.id, uid)
+    assert submitted is not None
+    assert submitted.content == "different role"
+    assert await store.admitted_user_turn(other.id, uid) is None
     assert turn.fragments == ({"kind": "genui.legacy", "schema_version": 0, "props": {}, "actions": []},)
 
     for malformed in ({}, {"turns": None}, {"turns": {"legacy": True}}):

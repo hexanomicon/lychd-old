@@ -78,6 +78,11 @@ _WEBCRAWLER_COMPOSER_GUIDANCE = (
 )
 
 
+_UNCONFIRMED_SUBMISSION = (
+    "The Bridge could not confirm this request. Check the existing session before sending another message."
+)
+
+
 def _composer_view(state: State) -> BridgeComposer | None:
     """Project the admission engine's current default, independently of Run history."""
     engine = getattr(state.services, "run_engine", None)
@@ -304,20 +309,17 @@ class BridgeController(Controller):
         state: State,
     ) -> MessageAccepted:
         """Record a complete text command and admit one run."""
-        session = await bridge_sessions.get_session(session_id)
-        if session is None:
+        canonical_id = await bridge_sessions.resolve_session_id(session_id)
+        if canonical_id is None:
             raise NotFoundException(detail="Unknown session.")
         prompt = data.prompt.strip()
         if not prompt:
             raise ValidationException(detail="An empty offering cannot be spoken.")
 
         sigil = cast("Sigil", request.user)
-        turn: BridgeTurn | None = None
 
         async def retain_user_turn(run_id: str) -> None:
-            nonlocal turn
-            turn = BridgeTurn(role="user", content=prompt, run_id=run_id)
-            await bridge_sessions.add_turn(session_id, turn)
+            await bridge_sessions.add_turn(canonical_id, BridgeTurn(role="user", content=prompt, run_id=run_id))
 
         try:
             webcrawler_admission = getattr(state.services, "webcrawler_admission", None)
@@ -345,28 +347,14 @@ class BridgeController(Controller):
             )
         except BridgePreferenceError as exc:
             raise ServiceUnavailableException(
-                detail=(
-                    "The Bridge could not confirm this request. "
-                    "Check the existing session before sending another message."
-                ),
+                detail=_UNCONFIRMED_SUBMISSION,
                 extra={"code": exc.code.value},
             ) from None
         except (RunAdmissionConflictError, WebcrawlerWorkflowError) as exc:
             raise ValidationException(detail=str(exc)) from exc
-        refreshed = await bridge_sessions.get_session(session_id)
-        authoritative_turn = next(
-            (
-                item
-                for item in reversed(refreshed.turns if refreshed is not None else [])
-                if item.run_id == handle.run_id and item.role == "user"
-            ),
-            None,
-        )
-        turn = authoritative_turn or turn
+        turn = await bridge_sessions.admitted_user_turn(canonical_id, handle.run_id)
         if turn is None:
-            raise ValidationException(
-                detail="The prior admission did not retain its Bridge turn; retry with a new request identity."
-            )
+            raise ServiceUnavailableException(detail=_UNCONFIRMED_SUBMISSION)
         return MessageAccepted(
             run_id=handle.run_id,
             pattern_id=handle.pattern_id,

@@ -52,20 +52,17 @@ async def _check_reference(
 ) -> None:
     """Require an existing target in the caller's bootstrap identity boundary."""
     canonical_id: str | None = None
-    target_owner: str | None = None
     try:
         if kind == "session":
-            session = await sessions.get_session(target_id)
-            if session is not None:
-                canonical_id, target_owner = session.id, session.sigil_name
+            canonical_id = await sessions.resolve_session_id(target_id, sigil_name=owner)
         else:
             ledger = cast("RunLedger", state.services.ledger)
             run = await ledger.get(target_id)
-            if run is not None:
-                canonical_id, target_owner = run.run_id, run.sigil_name
+            if run is not None and run.sigil_name == owner:
+                canonical_id = run.run_id
     except ValueError:
         pass
-    if canonical_id is None or target_owner != owner:
+    if canonical_id is None:
         raise ValidationException(detail="Related activity is unavailable to this Sigil.")
     if target_id != canonical_id:
         raise ValidationException(detail="Use the exact activity identity from its Bridge or Orb URL.")

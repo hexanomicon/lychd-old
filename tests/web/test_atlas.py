@@ -102,10 +102,10 @@ def test_linked_activity_has_a_backlink_and_does_not_inject_context(
     assert altar_client.get(f"/api/v1/bridge/sessions/{session['id']}").json()["session"]["turns"] == []
     assert fake_services.run_engine.submitted == []
 
-    async def unavailable(_session_id: str) -> None:
+    async def unavailable(_session_id: str, *, sigil_name: str) -> None:
         return None
 
-    monkeypatch.setattr(fake_services.bridge_sessions, "get_session", unavailable)
+    monkeypatch.setattr(fake_services.bridge_sessions, "resolve_session_id", unavailable)
     replay = altar_client.post(url, json=body)
     assert replay.status_code == 200
     assert replay.json() == saved.json()
@@ -121,15 +121,9 @@ def test_reference_requires_an_existing_target_and_matching_owner(
     url = f"/api/v1/atlas/projects/{project['id']}/changes"
     body = _change(project, kind="reference.add", reference_kind="run", target_id="missing", concern_id=None, note="")
     assert altar_client.post(url, json=body).status_code == 400
-    session = altar_client.post("/api/v1/bridge/sessions").json()["session"]
-    original = fake_services.bridge_sessions.get_session
-
-    async def foreign(session_id: str) -> Any:
-        record = await original(session_id)
-        record.sigil_name = "another-sigil"
-        return record
-
-    monkeypatch.setattr(fake_services.bridge_sessions, "get_session", foreign)
+    with monkeypatch.context() as patch:
+        patch.setattr(fake_services.bridge_sessions, "_sigil_name", "another-sigil")
+        session = altar_client.post("/api/v1/bridge/sessions").json()["session"]
     body["change"].update(reference_kind="session", target_id=session["id"])
     assert altar_client.post(url, json=body).status_code == 400
     assert altar_client.get(f"/api/v1/atlas/projects/{project['id']}").json()["version"] == 1

@@ -724,6 +724,49 @@ def test_send_replay_returns_one_run_and_one_retained_turn(
     assert len(user_turns) == 1
 
 
+def test_send_and_replay_need_only_session_identity_and_the_admitted_turn(
+    altar_client: TestClient[Litestar],
+    fake_services: SimpleNamespace,
+) -> None:
+    class UnreadableOldHistory(dict[str, str]):
+        def __deepcopy__(self, _memo: dict[int, Any]) -> Any:
+            msg = "admission hydrated unrelated model history"
+            raise AssertionError(msg)
+
+    session = _session(fake_services)
+    asyncio.run(fake_services.bridge_sessions.add_turn(session.id, BridgeTurn(role="user", content="prior")))
+    # Keep the synthetic marker in retained memory even as the selected user turn is written.
+    prior = fake_services.bridge_sessions._sessions[session.id]
+    prior.message_history.append(UnreadableOldHistory())
+    path = f"/api/v1/bridge/sessions/{session.id}/messages"
+    body = {"prompt": "only once", "request_id": _REQUEST_ID}
+    first = altar_client.post(path, json=body)
+    replay = altar_client.post(path, json=body)
+    assert first.status_code == replay.status_code == 200
+    assert first.json() == replay.json()
+    assert len(fake_services.run_engine.submitted) == 1
+
+
+def test_admission_receipt_requires_the_stored_turn(
+    altar_client: TestClient[Litestar],
+    fake_services: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    session = _session(fake_services)
+
+    async def no_retained_turn(_session_id: str, _turn: BridgeTurn) -> None:
+        return None
+
+    monkeypatch.setattr(fake_services.bridge_sessions, "add_turn", no_retained_turn)
+    path = f"/api/v1/bridge/sessions/{session.id}/messages"
+    body = {"prompt": "an uncertain write", "request_id": _REQUEST_ID}
+    for _ in range(2):
+        response = altar_client.post(path, json=body)
+        assert response.status_code == 503
+        assert "Check the existing session" in response.json()["detail"]
+    assert len(fake_services.run_engine.submitted) == 1
+
+
 def test_send_trims_unicode_edges_preserves_interior_and_replays_normalized_prompt(
     altar_client: TestClient[Litestar],
     fake_services: SimpleNamespace,

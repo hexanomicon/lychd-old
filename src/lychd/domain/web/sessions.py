@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 from lychd.domain.cortex.runs import RunHandle
 
 if TYPE_CHECKING:
-    from lychd.domain.web.schemas import BridgeTurn
+    from lychd.domain.web.schemas import BridgeTurn, TurnRole
 
 __all__ = ["BridgeSessionStore", "RunHandle", "SessionRecord", "SessionStorePort", "SessionSummaryRecord"]
 
@@ -56,6 +56,14 @@ class SessionStorePort(Protocol):
     async def create_session(self, *, title: str | None = None) -> SessionRecord: ...
 
     async def get_session(self, session_id: str) -> SessionRecord | None: ...
+
+    async def resolve_session_id(self, session_id: str, *, sigil_name: str | None = None) -> str | None:
+        """Resolve a stored identity, optionally requiring its Sigil owner."""
+        ...
+
+    async def admitted_user_turn(self, session_id: str, run_id: str) -> BridgeTurn | None:
+        """Read the submitted turn retained for this exact session and Run."""
+        ...
 
     async def list_sessions(self) -> list[SessionRecord]: ...
 
@@ -108,6 +116,11 @@ class BridgeSessionStore:
         """Detach the completed model history without copying the visible transcript."""
         record = self._sessions.get(session_id)
         return deepcopy(record.message_history) if record is not None else []
+
+    async def resolve_session_id(self, session_id: str, *, sigil_name: str | None = None) -> str | None:
+        """Read only the canonical identity, with optional ownership matching."""
+        record = self._sessions.get(session_id)
+        return record.id if record is not None and (sigil_name is None or record.sigil_name == sigil_name) else None
 
     async def list_sessions(self) -> list[SessionRecord]:
         """Return sessions newest-first."""
@@ -168,10 +181,17 @@ class BridgeSessionStore:
 
     async def settled_turn_for_run(self, run_id: str) -> BridgeTurn | None:
         """Return the newest settled agent turn for a run, or `None`."""
-        session_id = self._run_to_session.get(run_id)
-        if session_id is not None:
-            for turn in reversed(self._sessions[session_id].turns):
-                if turn.run_id == run_id and turn.role == "agent":
+        return self._latest_turn(self._run_to_session.get(run_id), run_id, "agent")
+
+    async def admitted_user_turn(self, session_id: str, run_id: str) -> BridgeTurn | None:
+        """Read only the submitted turn in the named session, including exact replays."""
+        return self._latest_turn(session_id, run_id, "user")
+
+    def _latest_turn(self, session_id: str | None, run_id: str, role: TurnRole) -> BridgeTurn | None:
+        record = self._sessions.get(session_id) if session_id is not None else None
+        if record is not None:
+            for turn in reversed(record.turns):
+                if turn.run_id == run_id and turn.role == role:
                     return deepcopy(turn)
         return None
 
