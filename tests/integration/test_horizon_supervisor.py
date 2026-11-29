@@ -233,6 +233,33 @@ async def test_tick_burst_coalesces_while_read_waits_and_stop_joins_every_task(
         await lab.supervisor.start(directive())
 
 
+async def test_cancelled_stop_finishes_behavior_cleanup(lab: Lab, monkeypatch: pytest.MonkeyPatch) -> None:
+    started, cleaning, release, finished = (asyncio.Event() for _ in range(4))
+
+    async def cadence(_epoch: int) -> None:
+        started.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            cleaning.set()
+            await release.wait()
+            finished.set()
+
+    monkeypatch.setattr(lab.supervisor, "_schedule", cadence)
+    async with asyncio.timeout(2):
+        await lab.supervisor.start(directive())
+        await started.wait()
+        stopping = asyncio.create_task(lab.supervisor.stop())
+        try:
+            await cleaning.wait()
+            stopping.cancel("caller stopped waiting")
+        finally:
+            release.set()
+        with pytest.raises(asyncio.CancelledError, match="caller stopped waiting"):
+            await stopping
+        assert finished.is_set()
+
+
 @pytest.mark.parametrize("after_enqueue", [False, True])
 async def test_operator_priority_during_admission_gap_never_sends_old_generation(
     lab: Lab, monkeypatch: pytest.MonkeyPatch, *, after_enqueue: bool

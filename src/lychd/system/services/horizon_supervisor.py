@@ -92,9 +92,11 @@ class HorizonSupervisor:
         if self._operator is not None and self._operator is not asyncio.current_task():
             self._operator.cancel()
 
-    async def _join_behaviors(self) -> None:
+    async def _join_behaviors(self, *, exclude: asyncio.Task[Any] | None = None) -> None:
         tasks: list[asyncio.Task[Any]] = [
-            task for task in (self._loop, self._tick) if task is not None and task is not asyncio.current_task()
+            task
+            for task in (self._loop, self._tick)
+            if task is not None and task is not exclude and task is not asyncio.current_task()
         ]
         results = await asyncio.gather(*tasks, return_exceptions=True)
         self._loop = None
@@ -432,15 +434,24 @@ class HorizonSupervisor:
             self._operator = None
 
     async def stop(self) -> None:
-        """Join all owned tasks and explicitly contain even a terminal native Run."""
+        """Finish owned joins and containment before propagating caller cancellation."""
         self.fence()
         operator = self._operator
+        caller = asyncio.current_task()
+
+        async def finish() -> None:
+            try:
+                if operator is not None and operator is not caller:
+                    await asyncio.gather(operator, return_exceptions=True)
+                await self._join_behaviors(exclude=caller)
+            finally:
+                if self._run_id is not None:
+                    await self._settle(self._run_id)
+                    self._run_id = None
+
+        finishing = asyncio.create_task(finish())
         try:
-            if operator is not None and operator is not asyncio.current_task():
-                await asyncio.gather(operator, return_exceptions=True)
-            await self._join_behaviors()
-        finally:
-            if self._run_id is not None:
-                settling = asyncio.create_task(self._settle(self._run_id))
-                await complete_under_cancellation(settling)
-                self._run_id = None
+            await asyncio.shield(finishing)
+        except asyncio.CancelledError:
+            await complete_under_cancellation(finishing)
+            raise
