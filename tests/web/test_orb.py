@@ -11,7 +11,7 @@ from contextlib import ExitStack
 from datetime import UTC, datetime
 from hashlib import sha256
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock
 from uuid import UUID
 
@@ -277,6 +277,37 @@ def test_selected_run_is_bounded_and_unknown_is_404(
     assert first.json()["page_end_seq"] == 0
     assert first.json()["next_after_seq"] == 0
     assert altar_client.get("/api/v1/orb/runs/missing").status_code == 404
+
+
+@pytest.mark.parametrize("before_head_read", [True, False])
+def test_snapshot_cursor_cannot_skip_an_event_committed_during_the_read(
+    altar_client: TestClient[Litestar],
+    fake_services: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    before_head_read: bool,
+) -> None:
+    run_id = "run-concurrent-orb"
+    _seed(fake_services, run_id)
+    ledger = fake_services.ledger
+    next_seq = ledger.next_seq
+    event = RunEvent(run_id=run_id, seq=4, kind=RunEventKind.STATUS, data="new evidence")
+
+    async def append_around_head_read(run_id: str) -> int:
+        if before_head_read:
+            await ledger.append_event(event)
+        head = await next_seq(run_id)
+        if not before_head_read:
+            await ledger.append_event(event)
+        return head
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ledger, "next_seq", append_around_head_read)
+        first = altar_client.get(f"/api/v1/orb/runs/{run_id}").json()
+    cursor = first["ledger_head_seq"]
+    resumed = altar_client.get(f"/api/v1/orb/runs/{run_id}?after_seq={cursor}").json()
+    assert [item["seq"] for item in first["evidence"]] == ([0, 2, 3, 4] if before_head_read else [0, 2, 3])
+    assert [item["seq"] for item in resumed["evidence"]] == ([] if before_head_read else [4])
 
 
 def test_selected_run_projects_prompt_free_delegated_job_evidence(
@@ -731,14 +762,14 @@ def test_creation_authority_is_rechecked_after_awaited_ledger_reads(
     run_id = "run-creation-revoked-during-ledger"
     _seed(fake_services, run_id)
     client, access, service = _creation_client(fake_services, _creation_record(run_id))
-    list_events = fake_services.ledger.list_events
+    next_seq = fake_services.ledger.next_seq
 
-    async def revoke_during_ledger_read(*args: Any, **kwargs: Any) -> Any:
-        result = await list_events(*args, **kwargs)
+    async def revoke_during_ledger_read(run_id: str) -> int:
+        result = await next_seq(run_id)
         access.revoke()
         return result
 
-    monkeypatch.setattr(fake_services.ledger, "list_events", revoke_during_ledger_read)
+    monkeypatch.setattr(fake_services.ledger, "next_seq", revoke_during_ledger_read)
     if transport == "rest":
         response = client.get(f"/api/v1/orb/runs/{run_id}")
         assert response.status_code == 200

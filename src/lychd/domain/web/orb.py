@@ -98,9 +98,14 @@ async def build_orb_snapshot(
 ) -> OrbRunSnapshot:
     """Build one bounded evidence page without explaining absent rows by guesswork."""
     bounded = min(max(limit, 1), 500)
-    page = await ledger.list_events(run.run_id, after_seq=after_seq, limit=bounded)
-    probe_after = page[-1].seq if page else after_seq
-    has_more = bool(await ledger.list_events(run.run_id, after_seq=probe_after, limit=1))
+    # Pin the subscription cursor before reading evidence. A row committed between
+    # these reads belongs to the next observation, where the client can see it.
+    ledger_head_seq = (await ledger.next_seq(run.run_id)) - 1
+    page: list[RunEvent] = []
+    if after_seq < ledger_head_seq:
+        retained = await ledger.list_events(run.run_id, after_seq=after_seq, limit=bounded)
+        page = [event for event in retained if event.seq <= ledger_head_seq]
+    has_more = bool(page and page[-1].seq < ledger_head_seq)
     capture = ledger.evidence_capture
     if capture not in _CAPTURES:
         msg = f"Unsupported evidence capture class: {capture}"
@@ -111,7 +116,6 @@ async def build_orb_snapshot(
     exact = pattern_snapshot_is_valid(manifest)
     pattern_id = str(manifest.get("key") or run.workflow_name)
     revision = str(manifest.get("revision") or "legacy-unversioned")
-    ledger_head_seq = (await ledger.next_seq(run.run_id)) - 1
     delegated_job_window = (
         await delegates.jobs_for_run(
             run.run_id,

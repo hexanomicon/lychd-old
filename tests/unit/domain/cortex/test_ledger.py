@@ -541,6 +541,20 @@ async def test_events_are_deeply_detached_on_write_and_read() -> None:
 
 
 @pytest.mark.asyncio
+async def test_retained_pages_and_latest_follow_sequence_order() -> None:
+    ledger = InMemoryRunLedger(honor_intent_run_id=True)
+    for seq in (21, 4, 13):
+        await ledger.append_event(RunEvent(run_id="r", seq=seq, kind=RunEventKind.NODE, data=str(seq)))
+
+    assert [event.seq for event in await ledger.list_events("r", limit=2)] == [4, 13]
+    assert [event.seq for event in await ledger.list_events("r", after_seq=13, limit=1)] == [21]
+    latest = await ledger.latest_event("r", RunEventKind.NODE)
+    assert latest is not None
+    assert latest.seq == 21
+    assert await ledger.next_seq("r") == 22
+
+
+@pytest.mark.asyncio
 async def test_next_seq_tracks_persisted_history() -> None:
     """R1: next_seq is max(persisted seq)+1 (0 with no history) — seeds a reconciled channel."""
     ledger = InMemoryRunLedger(honor_intent_run_id=True)

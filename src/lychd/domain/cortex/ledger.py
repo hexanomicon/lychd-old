@@ -11,6 +11,7 @@ settled text belongs to the session turn.
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -41,6 +42,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
     from lychd.agents.router import Intent
+    from lychd.db.models import Step
     from lychd.domain.cortex.events import RunEvent
     from lychd.domain.intercom.native import PeerTaskRef
 
@@ -635,6 +637,24 @@ def _copy_run_event(event: RunEvent) -> RunEvent:
     return deepcopy(event)
 
 
+def _event_from_step(row: Step) -> RunEvent:
+    """Restore the same retained event for a page and a latest-kind lookup."""
+    from lychd.domain.cortex.events import RunEvent
+
+    payload = row.payload or {}
+    return RunEvent.model_validate(
+        {
+            "event_id": str(row.id),
+            "run_id": str(row.run_id),
+            "seq": row.seq,
+            "kind": row.kind,
+            "data": str(payload.get("data", "")),
+            "meta": payload.get("meta", {}),
+            "ts": payload.get("occurred_at", row.created_at),
+        }
+    )
+
+
 async def _settle_db_delivery(session: Any, run_id: UUID, enqueue_seq: int) -> None:
     from sqlalchemy import update
 
@@ -1069,7 +1089,12 @@ class InMemoryRunLedger:
         """Append one non-TOKEN event to the run's step list."""
         if event.kind is RunEventKind.TOKEN:
             return
-        self._events.setdefault(event.run_id, []).append(_copy_run_event(event))
+        events = self._events.setdefault(event.run_id, [])
+        owned = _copy_run_event(event)
+        if events and event.seq < events[-1].seq:
+            events.insert(bisect_right(events, event.seq, key=lambda item: item.seq), owned)
+        else:
+            events.append(owned)
 
     @property
     def evidence_capture(self) -> str:
@@ -1078,8 +1103,10 @@ class InMemoryRunLedger:
 
     async def list_events(self, run_id: str, *, after_seq: int = -1, limit: int = 100) -> list[RunEvent]:
         """Return a bounded retained event page from process memory."""
-        events = [event for event in self._events.get(run_id, ()) if event.seq > after_seq][:limit]
-        return [_copy_run_event(event) for event in events]
+        events = self._events.get(run_id, ())
+        start = bisect_right(events, after_seq, key=lambda item: item.seq)
+        stop = start + limit if limit >= 0 else limit
+        return [_copy_run_event(event) for event in events[start:stop]]
 
     async def latest_event(self, run_id: str, kind: RunEventKind) -> RunEvent | None:
         """Return the newest matching in-memory event."""
@@ -1088,7 +1115,8 @@ class InMemoryRunLedger:
 
     async def next_seq(self, run_id: str) -> int:
         """Return the next unused Step seq for a run (max(seq)+1, or 0 if none)."""
-        return max((e.seq for e in self._events.get(run_id, [])), default=-1) + 1
+        events = self._events.get(run_id)
+        return events[-1].seq + 1 if events else 0
 
     async def list_by_status(
         self,
@@ -2117,7 +2145,6 @@ class DbRunLedger:
         from sqlalchemy import select
 
         from lychd.db.models import Step
-        from lychd.domain.cortex.events import RunEvent
 
         bounded = min(max(limit, 1), 500)
         async with self._session_factory() as session:
@@ -2129,30 +2156,13 @@ class DbRunLedger:
                     .limit(bounded)
                 )
             ).all()
-        events: list[RunEvent] = []
-        for row in rows:
-            payload = row.payload or {}
-            events.append(
-                RunEvent.model_validate(
-                    {
-                        "event_id": str(row.id),
-                        "run_id": str(row.run_id),
-                        "seq": row.seq,
-                        "kind": row.kind,
-                        "data": str(payload.get("data", "")),
-                        "meta": payload.get("meta", {}),
-                        "ts": payload.get("occurred_at", row.created_at),
-                    }
-                )
-            )
-        return events
+        return [_event_from_step(row) for row in rows]
 
     async def latest_event(self, run_id: str, kind: RunEventKind) -> RunEvent | None:
         """Read the newest retained Step of one kind without scanning a long run."""
         from sqlalchemy import select
 
         from lychd.db.models import Step
-        from lychd.domain.cortex.events import RunEvent
 
         async with self._session_factory() as session:
             row = await session.scalar(
@@ -2161,20 +2171,7 @@ class DbRunLedger:
                 .order_by(Step.seq.desc())
                 .limit(1)
             )
-        if row is None:
-            return None
-        payload = row.payload or {}
-        return RunEvent.model_validate(
-            {
-                "event_id": str(row.id),
-                "run_id": str(row.run_id),
-                "seq": row.seq,
-                "kind": row.kind,
-                "data": str(payload.get("data", "")),
-                "meta": payload.get("meta", {}),
-                "ts": payload.get("occurred_at", row.created_at),
-            }
-        )
+        return _event_from_step(row) if row is not None else None
 
     async def next_seq(self, run_id: str) -> int:
         """Return max retained Step sequence + 1, or 0 for an empty history.
