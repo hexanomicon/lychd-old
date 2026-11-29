@@ -136,6 +136,19 @@ async def bridge(pg_factory: async_sessionmaker[AsyncSession]) -> AsyncIterator[
         yield _Bridge(sessions, ledger, client, queue, admissions)
 
 
+async def _assert_canonical_projections(bridge: _Bridge, session_id: str, run_id: str) -> None:
+    projected = await bridge.client.get(f"/api/v1/bridge/runs/{run_id}")
+    assert projected.status_code == 200
+    assert projected.json()["session_id"] == session_id
+    orb = await bridge.client.get(f"/api/v1/orb/runs/{run_id}")
+    assert orb.status_code == 200
+    assert orb.json()["run"]["session_id"] == session_id
+    assert orb.json()["run"]["bridge_path"] == f"/bridge/{session_id}"
+    inspector = await bridge.client.get(f"/api/v1/bridge/sessions/{UUID(session_id).hex.upper()}/inspector")
+    assert inspector.status_code == 200
+    assert (inspector.json()["session_id"], inspector.json()["turn_count"]) == (session_id, 1)
+
+
 @pytest.mark.parametrize("legacy", [False, True], ids=["fresh", "retained-held"])
 async def test_bridge_request_recovers_one_run_and_turn_across_session_spellings(
     bridge: _Bridge, pg_factory: async_sessionmaker[AsyncSession], *, legacy: bool
@@ -163,16 +176,7 @@ async def test_bridge_request_recovers_one_run_and_turn_across_session_spellings
     run = await bridge.ledger.get(expected_run)
     assert run is not None
     assert run.to_intent().session_id == expected_spelling
-    projected = await bridge.client.get(f"/api/v1/bridge/runs/{expected_run}")
-    assert projected.status_code == 200
-    assert projected.json()["session_id"] == owner.id
-    orb = await bridge.client.get(f"/api/v1/orb/runs/{expected_run}")
-    assert orb.status_code == 200
-    assert orb.json()["run"]["session_id"] == owner.id
-    assert orb.json()["run"]["bridge_path"] == f"/bridge/{owner.id}"
-    inspector = await bridge.client.get(f"/api/v1/bridge/sessions/{alias}/inspector")
-    assert inspector.status_code == 200
-    assert (inspector.json()["session_id"], inspector.json()["turn_count"]) == (owner.id, 1)
+    await _assert_canonical_projections(bridge, owner.id, expected_run)
     retry = await bridge.send(owner.id)
     assert retry.status_code == 200
     assert retry.json() == first.json()
