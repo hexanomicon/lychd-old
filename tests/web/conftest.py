@@ -327,6 +327,7 @@ def altar_client(fake_services: SimpleNamespace) -> AsgiClient:
     """A test client wired to the real API and SPA controllers."""
     access = LocalOperatorAccess(access_password=TEST_ACCESS_PASSWORD)
     app = Litestar(
+        logging_config=None,
         route_handlers=[
             AltarController,
             AtlasController,

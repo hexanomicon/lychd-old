@@ -45,6 +45,7 @@ def test_initialize_registry_rejects_foreign_owner(
         PrivilegeService(signals_dir).initialize()
 
 
+@pytest.mark.usefixtures("persistent_identity_observer")
 def test_initialize_registry_journals_exact_chain_once(tmp_path: Path) -> None:
     """Every missing custom-layout component is reported with creation identity."""
     signals_dir = tmp_path / "reactor" / "inbox"
@@ -64,6 +65,7 @@ def test_initialize_registry_journals_exact_chain_once(tmp_path: Path) -> None:
     assert stat.S_IMODE(signals_dir.stat().st_mode) == 0o700
 
 
+@pytest.mark.usefixtures("persistent_identity_observer")
 def test_initialize_registry_does_not_adopt_racer_directory(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

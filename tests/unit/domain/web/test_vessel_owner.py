@@ -41,17 +41,14 @@ async def test_lost_database_session_cancels_vessel(mocker: MockerFixture) -> No
     connection = Mock(fetchval=AsyncMock(side_effect=[False, True]), close=AsyncMock())
     mocker.patch.object(vessel_owner, "database_saq_dsn", return_value="db")
     mocker.patch.object(vessel_owner.asyncpg, "connect", new=AsyncMock(return_value=connection))
-    admitted = asyncio.Event()
 
     async def serve() -> None:
         async with vessel_owner.vessel_database_owner(Litestar()):
-            admitted.set()
-            await asyncio.Event().wait()
+            callback = connection.add_termination_listener.call_args.args[0]
+            asyncio.get_running_loop().call_soon(callback, connection)
+            await asyncio.sleep(0)
 
     task = asyncio.create_task(serve())
-    await admitted.wait()
-    callback = connection.add_termination_listener.call_args.args[0]
-    callback(connection)
     with pytest.raises(asyncio.CancelledError, match="exclusive database session"):
         await task
     connection.close.assert_awaited_once()

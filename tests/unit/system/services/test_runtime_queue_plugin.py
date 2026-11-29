@@ -207,7 +207,10 @@ async def test_real_workers_drain_before_dependencies_or_preserve_them_on_uncert
         for name, queue in queues.items():
             queue.pending.put_nowait(Job(function=execute.__qualname__, queue=cast("Queue", queue), key=f"{name}-job"))
 
-    settings = SimpleNamespace(orchestration=SimpleNamespace(switching=SimpleNamespace(actuator="none")))
+    settings = SimpleNamespace(
+        orchestration=SimpleNamespace(switching=SimpleNamespace(actuator="none")),
+        server=SimpleNamespace(web=SimpleNamespace(presence=None)),
+    )
     services = SimpleNamespace(
         registry=SimpleNamespace(ensure_loaded=lambda: None, list_capabilities=list),
         substrate=SimpleNamespace(effects=None),

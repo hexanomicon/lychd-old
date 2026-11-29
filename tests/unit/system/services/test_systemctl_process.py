@@ -1,20 +1,17 @@
 from __future__ import annotations
 
 import asyncio
-from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from lychd.config import QuadletConfig
-from lychd.domain.animation.schemas import GenericSoulstoneConfig
 from lychd.domain.orchestration.actuator import RuntimePreconditionError, TransitionIntent
 from lychd.system.services.runtime_topology import RuntimeTopologyAttestor
-from lychd.system.services.scribe import OwnedBindings
 from lychd.system.services.systemctl_process import (
     SystemctlClientTimeoutError,
     wait_systemctl_client,
 )
+from tests.unit.system.services.test_runtime_topology import _owned_bindings, _registry, _stone
 
 if TYPE_CHECKING:
     from asyncio.subprocess import Process
@@ -84,20 +81,11 @@ async def test_topology_timeout_terminates_client_and_declines_before_effect(
         "lychd.system.services.runtime_topology.asyncio.create_subprocess_exec",
         return_value=process,
     )
-    stone = GenericSoulstoneConfig(
-        name="alpha",
-        quadlet=QuadletConfig(image="example/alpha:latest"),
-    )
     attestor = RuntimeTopologyAttestor(
-        SimpleNamespace(list_soulstone_runes=lambda: [stone]),  # type: ignore[arg-type]
+        _registry([_stone("alpha", conflict_domains=[])]),
         systemctl_bin="/usr/bin/systemctl",
         systemctl_timeout_s=0.001,
-        owned_bindings_provider=lambda: OwnedBindings(
-            receipt_present=True,
-            generation="sha256:test-generation",
-            quadlet_sources=(tmp_path / "quadlet" / "lychd-alpha.container",),
-            systemd_sources=(tmp_path / "systemd" / "lychd-animator-alpha.target",),
-        ),
+        owned_bindings_provider=lambda: _owned_bindings(tmp_path, "alpha"),
     )
     intent = TransitionIntent(
         config_generation="sha256:" + "a" * 64,
