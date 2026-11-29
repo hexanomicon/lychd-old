@@ -10,7 +10,9 @@ import sys
 import tarfile
 import tempfile
 import zipfile
+from collections.abc import Iterable
 from email.parser import BytesParser
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 REVISION_PATTERN = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
@@ -90,6 +92,16 @@ def _verify_generated_delta(root: Path) -> None:
         raise ReleaseArtifactError(message)
 
 
+def _verify_local_files_are_tracked(paths: Iterable[str], root: Path, label: str) -> None:
+    patterns = (".env*", "*.log", "*-debug.log*", "*-error.log*")
+    local = {path for path in paths if any(fnmatchcase(path.rsplit("/", 1)[-1], pattern) for pattern in patterns)}
+    if local:
+        tracked = _git_paths(root, "ls-files", "--", "clients/web", "src", "scripts", "tests")
+        if unexpected := local.difference(tracked):
+            message = f"{label} contains untracked environment or log file: {min(unexpected)}"
+            raise ReleaseArtifactError(message)
+
+
 def _verify_static_tree(root: Path, revision: str) -> None:
     public = root / "src" / "lychd" / "public"
     payloads = [
@@ -107,6 +119,7 @@ def _verify_wheel(wheel: Path, revision: str, version: str, root: Path) -> None:
         raise ReleaseArtifactError(message)
     with zipfile.ZipFile(wheel) as archive:
         names = set(archive.namelist())
+        _verify_local_files_are_tracked((f"src/{name}" for name in names if name.startswith("lychd/")), root, "wheel")
         metadata_name = _require_suffix(names, ".dist-info/METADATA", "wheel")
         metadata = archive.read(metadata_name)
         if _metadata_value(metadata, "License-Expression", "wheel") != "MPL-2.0":
@@ -248,6 +261,7 @@ def _verify_sdist(sdist: Path, revision: str, version: str, source_root: Path) -
         if unexpected := packaged - tracked:
             message = f"sdist contains untracked frontend file: {min(unexpected)}"
             raise ReleaseArtifactError(message)
+        _verify_local_files_are_tracked((name.removeprefix(f"{root}/") for name in names), source_root, "sdist")
         for relative in (
             ".containerignore",
             "Containerfile",

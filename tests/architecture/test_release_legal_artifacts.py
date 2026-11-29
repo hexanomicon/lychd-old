@@ -210,11 +210,14 @@ def test_release_rejects_extra_archives_selected_for_retention(tmp_path: Path, e
 @pytest.mark.parametrize(
     ("members", "error"),
     [
-        (["node_modules/@lychd/altar-openapi/package.json"], "missing tracked frontend file"),
-        (["tools/openapi/package.json", ".env.local"], "contains untracked frontend file"),
+        (["clients/web/node_modules/@lychd/altar-openapi/package.json"], "missing tracked frontend file"),
+        (["clients/web/tools/openapi/package.json", "clients/web/.env.local"], "contains untracked frontend file"),
+        (["clients/web/tools/openapi/package.json", "src/lychd/.env.local"], "untracked environment or log file"),
+        (["clients/web/tools/openapi/package.json", "tests/fixture.log"], "untracked environment or log file"),
+        (["clients/web/tools/openapi/package.json", "scripts/npm-debug.log.1"], "untracked environment or log file"),
     ],
 )
-def test_sdist_rejects_inexact_frontend_inventory(tmp_path: Path, members: list[str], error: str) -> None:
+def test_sdist_rejects_inexact_source_inventory(tmp_path: Path, members: list[str], error: str) -> None:
     git = shutil.which("git")
     assert git is not None
     subprocess.run([git, "init", "--quiet", str(tmp_path)], check=True)  # noqa: S603
@@ -226,7 +229,7 @@ def test_sdist_rejects_inexact_frontend_inventory(tmp_path: Path, members: list[
     sdist = tmp_path / f"lychd-{__version__}.tar.gz"
     with tarfile.open(sdist, "w:gz") as archive:
         for relative in members:
-            archive.addfile(tarfile.TarInfo(f"lychd-{__version__}/clients/web/{relative}"))
+            archive.addfile(tarfile.TarInfo(f"lychd-{__version__}/{relative}"))
 
     with pytest.raises(ReleaseArtifactError, match=error):
         _verify_sdist(sdist, _SOURCE_REVISION, __version__, tmp_path)
@@ -262,6 +265,17 @@ def test_wheel_accepts_exact_mpl_license_header(tmp_path: Path, wheel_members: d
     wheel = _write_wheel(tmp_path, wheel_members)
 
     _verify_wheel(wheel, _SOURCE_REVISION, __version__, ROOT)
+
+
+def test_wheel_rejects_local_environment_file(tmp_path: Path, wheel_members: dict[str, bytes]) -> None:
+    git = shutil.which("git")
+    assert git is not None
+    subprocess.run([git, "init", "--quiet", str(tmp_path)], check=True)  # noqa: S603
+    wheel_members["lychd/.env.local"] = b"synthetic"
+    wheel = _write_wheel(tmp_path, wheel_members)
+
+    with pytest.raises(ReleaseArtifactError, match="wheel contains untracked environment or log file"):
+        _verify_wheel(wheel, _SOURCE_REVISION, __version__, tmp_path)
 
 
 @pytest.mark.parametrize(
