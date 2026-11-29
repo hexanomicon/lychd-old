@@ -51,7 +51,9 @@ system service or an existing application database can keep its own port and dat
 | Windows · x64 | Install the PostgreSQL 18 server tools and [pgvector for that PostgreSQL installation](https://github.com/pgvector/pgvector#windows). Install the matching [llama.cpp Windows release](https://github.com/ggml-org/llama.cpp/releases) and keep its DLLs beside the executable. In PowerShell set `$env:LYCHD_PG_BIN = 'C:\Program Files\PostgreSQL\18\bin'` and run `& "$env:LYCHD_PG_BIN\initdb.exe" --version`. Administrator access, if required by the dependency installer, ends before running LychD. |
 
 From the repository directory, use the same revision and environment for the following commands.
-The desktop paths below target the locked Python 3.14.8 environment.
+The desktop paths below target the locked Python 3.14.8 environment. For a new dedicated
+APFS or NTFS volume, run the [storage selection step](volume-snapshots.md#select-storage-and-grant-capture)
+after `platform` and before the first `desktop install` below.
 
 ```shell
 uv sync --locked --no-default-groups --extra postgres-binary --no-editable --python 3.14.8
@@ -294,22 +296,30 @@ qualified isolation boundary.
 
 ## Storage, networking and recovery
 
-With the desktop database running, select an existing owner-only backup directory. Use a separate
-volume for disk-loss protection. The desktop command reads the installed administrative
+### Back up the running database to independent media
+
+For recovery after loss of the source disk, stream the cluster to an existing owner-only
+directory on a separate physical device. All tablespaces must reside inside the dedicated
+cluster. Leave PostgreSQL running. The desktop command reads the installed administrative
 credential, checks the running server against the registered cluster and uses its PostgreSQL 18
 tools. The destination on Windows must grant access only to the current user.
 
 ```text
-uv run --no-sync lychd desktop backup --destination "<private-backup-parent>"
+lychd desktop backup --destination "<private-backup-parent>"
 ```
 
-The command prints its fresh output directory, streams a physical backup and WAL, verifies both
-and writes `verified.json` on success. Protect every physical copy like the active cluster.
+Use the selected [desktop edition](desktop-packages.md#verify-and-install-an-edition) for
+`lychd`. From a source checkout, invoke the same command with `uv run --no-sync lychd`.
+
+The command streams a physical backup and WAL, verifies both, writes `verified.json`, then
+prints the fresh output directory. Protect every physical copy like the active cluster.
 For a restore trial, copy its `cluster` directory into a fresh private recovery location, verify
 it with the matching `pg_verifybackup`, then start the copy with `pg_ctl` on a separate unused
 loopback port and verify a known committed row. Keep the source and restored copies separate.
 Leave LychD admission closed during database-only recovery. Application-wide recovery additionally
 needs other stores and current revocation history. [Snapshot contract](../adr/07-snapshots.md)
+
+### Capture on the source disk
 
 On macOS, a second option makes a copy-on-write clone of the dedicated database on the same
 APFS volume. Stop Vessel, leave its database running, and create a private destination
@@ -317,8 +327,12 @@ outside the cluster. Run `lychd desktop backup --method apfs-clone --destination
 This pauses PostgreSQL, clones each file, restarts the original and hashes the inactive copy.
 The receipt records pause time, total time, free space and per-file hashes. A matching-volume
 clone shares disk failure risk with the source. Use the streamed backup for independent media.
-An actual volume snapshot uses the [dedicated storage procedure](volume-snapshots.md).
+For a new installation on dedicated APFS or NTFS storage, select the volume before installing
+the desktop cluster. The [volume snapshot procedure](volume-snapshots.md) covers registration,
+operator-authorized capture, restore under the current grant and revocation.
 [Apple clonefile semantics](https://raw.githubusercontent.com/apple-oss-distributions/xnu/main/bsd/man/man2/clonefile.2)
+
+### Host capabilities
 
 | Capability | Managed Linux | Personal macOS / Windows |
 | --- | --- | --- |

@@ -67,7 +67,8 @@ With the [native dependencies](desktop.md#choose-the-installation) installed and
 at `~/Models/chat.gguf` (or substitute its actual path), run the following in the first
 window. `platform` should report `native` and paths under your home. If you use another
 PostgreSQL 18 installation, first set `LYCHD_PG_BIN` to its absolute bin directory in each
-window.
+window. For a new dedicated APFS volume, [select storage](volume-snapshots.md#select-storage-and-grant-capture)
+before running `desktop install`.
 
 ```bash title="macOS · first Terminal window"
 lychd platform
@@ -85,6 +86,9 @@ When finished, run `lychd stop` in that second window, then `lychd desktop stop`
 
 Open the verified installer as the account that will own the database. Substitute the full
 revision below and define the function in both PowerShell windows used for LychD.
+
+For a new dedicated NTFS drive, use the edition function below to
+[select storage](volume-snapshots.md#select-storage-and-grant-capture) before running `desktop install`.
 
 ```powershell title="Windows"
 $edition = "$env:LOCALAPPDATA\Programs\LychD Editions\<full-revision>"
