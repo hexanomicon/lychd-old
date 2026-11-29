@@ -75,7 +75,7 @@ class BridgeStore(private val transport: BridgeTransport) {
             val uncertain = mutableState.value.hasUncertainSubmission || submitting
             submitting = false
             mutableState.value = mutableState.value.copy(
-                sessionId = null, turns = emptyList(), busy = true, error = null,
+                busy = true, error = null,
                 hasUncertainSubmission = uncertain,
             )
             generation
@@ -88,6 +88,10 @@ class BridgeStore(private val transport: BridgeTransport) {
             val session = transport.openSession()
             synchronized(guard) {
                 if (!current(token)) return@synchronized
+                // A repeated identity leaves the original conversation and its send latch in place.
+                if (session.id == mutableState.value.sessionId) {
+                    throw BridgeTransportException("The fixture did not open a new conversation.")
+                }
                 mutableState.value = mutableState.value.copy(
                     sessionId = session.id, turns = session.turns.toList(), busy = false,
                     error = null, hasUncertainSubmission = false,

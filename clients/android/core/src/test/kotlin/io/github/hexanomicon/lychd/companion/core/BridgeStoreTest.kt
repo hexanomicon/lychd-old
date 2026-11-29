@@ -4,6 +4,7 @@ import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -54,19 +55,53 @@ class BridgeStoreTest {
         store.close()
     }
 
-    @Test fun failedNewSessionDoesNotEraseUnknown() = runTest {
+    @Test fun replacementAtFixtureSessionLimitPreservesReadableConversationAndDraft() = runBlocking<Unit> {
+        val store = BridgeStore(createFixtureBridgeTransport())
+        try {
+            store.connect()
+            repeat(7) { store.newSession() }
+            store.editDraft("accepted words")
+            store.send()
+            store.editDraft("next draft")
+            val original = store.state.value
+            assertEquals(listOf("user", "agent"), original.turns.map { it.role })
+
+            store.newSession()
+            val refused = store.state.value
+            assertTrue(refused.error != null)
+            assertEquals(original, refused.copy(error = null))
+            store.refresh()
+            assertEquals(original, store.state.value)
+        } finally { store.close() }
+    }
+
+    @Test fun uncertainSubmissionCanOnlyBeClearedByADistinctNewSession() = runTest {
         val transport = FakeTransport()
         transport.submitAction = { _, _, _ -> throw IOException() }
         val store = BridgeStore(transport)
         store.connect()
         store.editDraft("reviewed")
         store.send()
+        val originalId = store.state.value.sessionId!!
         transport.openAction = { throw IOException() }
         store.newSession()
         store.connect()
         assertTrue(store.state.value.hasUncertainSubmission)
-        assertEquals(null, store.state.value.sessionId)
+        assertEquals(originalId, store.state.value.sessionId)
         assertEquals(2, transport.opens)
+
+        transport.openAction = { BridgeSession(originalId, "fixture", emptyList()) }
+        store.newSession()
+        store.refresh()
+        store.send()
+        assertTrue(store.state.value.hasUncertainSubmission)
+        assertEquals(1, transport.reads)
+        assertEquals(1, transport.submissions.size)
+
+        transport.openAction = { BridgeSession("distinct-session", "fixture", emptyList()) }
+        store.newSession()
+        assertEquals("distinct-session", store.state.value.sessionId)
+        assertFalse(store.state.value.hasUncertainSubmission)
         store.close()
     }
 

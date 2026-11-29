@@ -121,8 +121,9 @@ cannot edit, review, submit, record or replay in a replacement context.
 
 After a successful submission, the client reads the session snapshot. If acknowledgement is missing or malformed,
 mark the outcome unknown and block further sends in that session. Matching text during Refresh
-cannot prove the missing outcome. An explicit new session clears this local latch, but the fixture
-has no durable request lookup.
+cannot prove the missing outcome. New conversation replaces the transcript and clears the latch
+when the fixture returns a different session ID. A failed replacement keeps the original
+conversation available for Refresh. The fixture has no durable request lookup.
 
 Cancellation, background invalidation, new session and close fence stale responses. Explicit
 presentation-context replacement also clears history, draft and review state from the local
@@ -199,7 +200,7 @@ Android lint with no issues, and the debug APK build. Lockfiles retain the
 resolved dependency graph. These checks do not prove supply-chain provenance or reproducible
 APK bytes across machines.
 
-The current locked JDK 17 `core:check` passes 70 JVM tests, including 18 local-diagnostics and
+The current locked JDK 17 `core:check` passes 71 JVM tests, including 18 local-diagnostics and
 foreground-refresh tests, and the nine generator tests. These exercise unknown readings, advisory
 boundaries, permission changes on resume, cancellation and late-read fencing. Review-token and
 render-generation regressions are covered by the 32 controller tests within 54 passing Android

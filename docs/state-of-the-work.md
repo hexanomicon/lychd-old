@@ -2725,7 +2725,7 @@ caller cancellation from the transport's own deadline, keep unacknowledged submi
 and refuse redirect/replay or late-response restoration after context clearing. The fixture
 performs no host work; these client mechanics do not deliver a Portfolio Composition.
 Foreground local diagnostics now have a separate pure JVM snapshot/advice model and lifecycle
-monitor. The locked JDK 17 Core gate passes 70 JVM tests, including 18 diagnostics/lifecycle
+monitor. The locked JDK 17 Core gate passes 71 JVM tests, including 18 diagnostics/lifecycle
 tests, plus the nine wire-generator tests. Source adds Android reads for microphone
 hardware/permission, app-data filesystem space and battery/power conditions, and a local status
 panel with explicit settings navigation. These observations neither qualify hardware nor grant
