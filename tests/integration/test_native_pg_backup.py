@@ -32,7 +32,18 @@ def test_recovered_cluster_retains_only_the_captured_commit(tmp_path: Path, monk
     pwfile.write_text(password, encoding="ascii")
     pg_ctl = pg_bin / f"pg_ctl{suffix}"
     subprocess.run(  # noqa: S603
-        [pg_bin / f"initdb{suffix}", "-D", source, "-U", "backup_test", "--pwfile", pwfile, "-A", "scram-sha-256"],
+        [
+            pg_bin / f"initdb{suffix}",
+            "-D",
+            source,
+            "-U",
+            "backup_test",
+            "--encoding=UTF8",
+            "--pwfile",
+            pwfile,
+            "-A",
+            "scram-sha-256",
+        ],
         check=True,
     )
     with closing(socket.socket()) as listener:
