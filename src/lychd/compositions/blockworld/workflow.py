@@ -28,8 +28,7 @@ async def _owned(ctx: GraphRunContext[PlacementStateV1, BlockworldDeps]) -> Any:
     if state.action_id is None:
         msg = "Station has no retained preparation."
         raise PlacementIntegrityError(msg)
-    action = await ctx.deps.placement.store.read_action(state.action_id)
-    mission = await ctx.deps.placement.store.load_for_run(state.run_id)
+    action, mission = await ctx.deps.placement.store.read_action_mission(state.action_id)
     validate_action(action, mission)
     if (action.run_id, action.consent_id, action.preparation_digest, action.native_binding.digest) != (
         state.run_id,

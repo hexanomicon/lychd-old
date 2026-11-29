@@ -454,13 +454,11 @@ class PlacementService:
         return await self.store.prepare_and_admit(run_id)
 
     async def retained_result(self, action_id: str) -> PlacementResult:
-        action = await self.store.read_action(action_id)
-        mission = await self.store.load_for_run(action.run_id)
+        action, mission = await self.store.read_action_mission(action_id)
         return result_for(action, mission)
 
     async def gate(self, action_id: str, principal: Sigil, consents: Any) -> PlacementResult | None:
-        action = await self.store.read_action(action_id)
-        mission = await self.store.load_for_run(action.run_id)
+        action, mission = await self.store.read_action_mission(action_id)
         command = validate_action(action, mission)
         if principal.name != command.principal.name or principal.scopes != frozenset(command.principal.scopes):
             msg = "Gate Principal differs from retained admission."
@@ -523,8 +521,7 @@ class PlacementService:
 
     async def _settle(self, action_id: str, evidence: PlacementEvidence | UnknownEvidence) -> PlacementResult:
         if type(evidence) is PlacementEvidence:
-            action = await self.store.read_action(action_id)
-            mission = await self.store.load_for_run(action.run_id)
+            action, mission = await self.store.read_action_mission(action_id)
             command = validate_action(action, mission)
             if action.status in {"pending", "unverified_effect"}:
                 try:
@@ -546,8 +543,7 @@ class PlacementService:
         return await self.store.record_unknown(action_id, "acknowledgement_unknown")
 
     async def reconcile(self, action_id: str) -> PlacementResult:
-        action = await self.store.read_action(action_id)
-        mission = await self.store.load_for_run(action.run_id)
+        action, mission = await self.store.read_action_mission(action_id)
         validate_action(action, mission)
         if action.status in {"verified", "not_issued"}:
             return result_for(action, mission)

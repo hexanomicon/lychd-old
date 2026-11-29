@@ -108,8 +108,7 @@ class BlockworldConsentReviewProducer:
         if consent.native_binding is None:
             msg = "Placement review binding is unavailable."
             raise ConsentReviewUnavailableError(msg)
-        action = await self.store.read_action(consent.native_binding.action_id)
-        mission = await self.store.load_for_run(action.run_id)
+        action, mission = await self.store.read_action_mission(consent.native_binding.action_id)
         command = validate_action(action, mission)
         if (
             consent.id != action.consent_id

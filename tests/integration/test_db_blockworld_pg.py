@@ -16,7 +16,7 @@ import pytest_asyncio
 
 pytest.importorskip("testcontainers", reason="optional disposable PostgreSQL receipt")
 
-from sqlalchemy import Table, delete, func, select, text
+from sqlalchemy import Table, delete, event, func, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from testcontainers.community.postgres import PostgresContainer
@@ -209,6 +209,32 @@ async def test_concurrent_preparation_has_one_action_and_consent(pg_factory: asy
     async with pg_factory() as session:
         assert await session.scalar(select(func.count()).select_from(BlockworldPlacementAction)) == 1
         assert await session.scalar(select(func.count()).select_from(Consent)) == 1
+
+
+@pytest.mark.asyncio
+async def test_retained_result_reads_one_statement_snapshot(pg_factory: async_sessionmaker[AsyncSession]) -> None:
+    store, run_id, _ = await _admit(pg_factory)
+    prepared = await store.prepare_and_admit(run_id)
+    assert isinstance(prepared, PreparedAction)
+    refusal = await store.refuse_prepared(prepared.action_id, "consent_denied")
+    assert isinstance(refusal, Refused)
+    service = PlacementService(store, _Authority(), AsyncMock())
+    statements: list[str] = []
+
+    def capture(_conn: Any, _cursor: Any, statement: str, *_args: Any) -> None:
+        statements.append(statement)
+
+    async with pg_factory() as session:
+        assert session.bind is not None
+        engine = session.bind.sync_engine
+        event.listen(engine, "before_cursor_execute", capture)
+        try:
+            assert await service.retained_result(prepared.action_id) == refusal.result
+        finally:
+            event.remove(engine, "before_cursor_execute", capture)
+    assert len(statements) == 1
+    assert "blockworld_placement_action" in statements[0]
+    assert "blockworld_placement_mission" in statements[0]
 
 
 @pytest.mark.asyncio
@@ -693,3 +719,44 @@ async def test_exact_policy_expiring_during_candidate_await_is_not_consumed(
         assert (await _policy(session, 21)).uses == 0
         assert await session.scalar(select(func.count()).select_from(Consent)) == 0
         assert await session.scalar(select(func.count()).select_from(BlockworldPlacementAction)) == 0
+
+
+@pytest.mark.asyncio
+async def test_retained_result_during_concurrent_settlement(pg_factory: async_sessionmaker[AsyncSession]) -> None:
+    store, run_id, consents = await _admit(pg_factory)
+    prepared = await store.prepare_and_admit(run_id)
+    assert isinstance(prepared, PreparedAction)
+    await consents.decide(
+        prepared.consent_id, approved=True, decided_by="test:operator", expected_native_binding=prepared.native_binding
+    )
+    principal = Sigil(name="builder", scopes=frozenset({"blockworld:place"}))
+    assert isinstance(await store.claim_issue(prepared.action_id, prepared.native_binding, principal), NewClaim)
+    snapshot_taken, committed = asyncio.Event(), asyncio.Event()
+
+    async def wait_for_commit(_connection: object) -> None:
+        await committed.wait()
+
+    def pause_reader(conn: Any, _cursor: Any, statement: str, *_args: Any) -> None:
+        if "blockworld_placement_action" in statement and not snapshot_taken.is_set():
+            snapshot_taken.set()
+            conn.connection.dbapi_connection.run_async(wait_for_commit)
+
+    async with pg_factory() as reader_session:
+        connection = await reader_session.connection()
+        reader = DbPlacementStore(async_sessionmaker(connection, expire_on_commit=False), _Authority())
+        service = PlacementService(reader, _Authority(), AsyncMock())
+        event.listen(connection.sync_connection, "after_cursor_execute", pause_reader)
+        try:
+            async with asyncio.timeout(10), asyncio.TaskGroup() as group:
+                reading = group.create_task(service.retained_result(prepared.action_id))
+                await snapshot_taken.wait()
+                verified = await store.settle_verified(prepared.action_id, _observed(_expected_digest(run_id)))
+                committed.set()
+        finally:
+            event.remove(connection.sync_connection, "after_cursor_execute", pause_reader)
+
+    pending = reading.result()
+    assert (pending.kind, pending.cursor, pending.placements_remaining) == ("unverified_effect", 0, 1)
+    fresh = await PlacementService(store, _Authority(), AsyncMock()).retained_result(prepared.action_id)
+    assert fresh == verified
+    assert (fresh.kind, fresh.cursor, fresh.placements_remaining) == ("verified", 1, 0)

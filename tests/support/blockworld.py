@@ -866,6 +866,10 @@ class PortableStore:
         return await self.read_mission(self.mission.admission.request.request_id)
 
     async def read_action(self, action_id: str) -> Any:
+        action, _ = await self.read_action_mission(action_id)
+        return action
+
+    async def read_action_mission(self, action_id: str) -> Any:
         from lychd.compositions.blockworld.schemas import PlacementNotFoundError
         from lychd.compositions.blockworld.services import validate_action
 
@@ -873,7 +877,7 @@ class PortableStore:
             message = "no retained action"
             raise PlacementNotFoundError(message)
         validate_action(self.action, self.mission)
-        return self.action
+        return self.action, self.mission
 
     async def prepare_and_admit(self, run_id: str) -> Any:
         from lychd.compositions.blockworld.ports import ActionSnapshot, ExistingDisposition, PreparedAction, Refused

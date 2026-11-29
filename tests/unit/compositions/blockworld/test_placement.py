@@ -443,8 +443,7 @@ async def test_late_observed_evidence_cannot_hide_terminal_custody_conflict() ->
     refusal = not_issued(action.action_id, "consent_denied")
     terminal = replace(action, status="not_issued", reason="consent_denied")
     store = SimpleNamespace(
-        read_action=AsyncMock(return_value=terminal),
-        load_for_run=AsyncMock(return_value=replace(mission, result=refusal)),
+        read_action_mission=AsyncMock(return_value=(terminal, replace(mission, result=refusal))),
         settle_verified=AsyncMock(side_effect=PlacementIntegrityError("conflicting terminal evidence")),
         record_unknown=AsyncMock(),
     )
@@ -453,6 +452,7 @@ async def test_late_observed_evidence_cannot_hide_terminal_custody_conflict() ->
         await service._settle(  # pyright: ignore[reportPrivateUsage] - directly exercise late evidence conflict boundary
             action.action_id, PlacementEvidence.model_validate(_evidence_document(action.preparation_digest))
         )
+    store.read_action_mission.assert_awaited_once_with(action.action_id)
     store.record_unknown.assert_not_awaited()
 
 

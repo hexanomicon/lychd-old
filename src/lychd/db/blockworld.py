@@ -13,7 +13,7 @@ from typing import Any, cast
 from uuid import UUID, uuid4
 
 from pydantic import TypeAdapter
-from sqlalchemy import func, select
+from sqlalchemy import Nullable, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from lychd.compositions.blockworld.ports import (
@@ -217,18 +217,30 @@ class DbPlacementStore:
             return _mission(row)
 
     async def read_action(self, action_id: str) -> ActionSnapshot:
+        action, _ = await self.read_action_mission(action_id)
+        return action
+
+    async def read_action_mission(self, action_id: str) -> tuple[ActionSnapshot, MissionSnapshot]:
+        """Read and validate both sides of placement custody in one statement snapshot."""
         async with self._session_factory() as session:
-            row = await session.get(BlockworldPlacementAction, UUID(action_id))
+            result = await session.execute(
+                select(BlockworldPlacementAction, Nullable(BlockworldPlacementMission))
+                .outerjoin(
+                    BlockworldPlacementMission, BlockworldPlacementAction.mission_id == BlockworldPlacementMission.id
+                )
+                .where(BlockworldPlacementAction.id == UUID(action_id))
+            )
+            row = result.one_or_none()
             if row is None:
                 msg = "Retained action is unavailable."
                 raise PlacementNotFoundError(msg)
-            mission = await session.get(BlockworldPlacementMission, row.mission_id)
-            if mission is None:
+            action_row, mission_row = row
+            if mission_row is None:
                 msg = "Action mission is missing."
                 raise PlacementIntegrityError(msg)
-            action = _action(row)
-            validate_action(action, _mission(mission))
-            return action
+            action, mission = _action(action_row), _mission(mission_row)
+            validate_action(action, mission)
+            return action, mission
 
     async def retain_run(self, request_id: str, canonical_run_id: str) -> None:
         async with self._session_factory() as session:
