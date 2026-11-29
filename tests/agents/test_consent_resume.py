@@ -13,6 +13,7 @@ the streaming API. Scenario 5 (durable restart) lives beside this in 4C-6.
 from __future__ import annotations
 
 import asyncio
+from contextlib import suppress
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
@@ -36,7 +37,7 @@ from lychd.domain.cortex.stasis import InMemoryStasisStore
 from lychd.domain.cortex.substrate import RunSubstrate
 from lychd.domain.web.fragments import build_fragment_registry
 from lychd.domain.web.sessions import BridgeSessionStore
-from lychd.ghouls.runs import flush_run_deliveries, perform_run, relay_consents
+from lychd.ghouls.runs import flush_run_deliveries, perform_run, reconcile_consents, reconcile_runs, relay_consents
 from tests.agents.fakes import FakeDispatcher, FakeOrchestrator, FakeRegistry, approval_test_toolset
 
 if TYPE_CHECKING:
@@ -1081,3 +1082,60 @@ async def test_lost_park_acknowledgement_preserves_committed_consent(
     assert consent is not None and consent.status == "pending"
     assert await substrate.stasis_store.exists(run.run_id)
     await bus.wait_persisted(run.run_id)
+
+
+@pytest.mark.asyncio
+async def test_restart_after_decision_before_checkpoint_preserves_prior_effect(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A second approval cannot replay the completed first effect or execute the second one."""
+
+    class WorkerExitedError(BaseException):
+        """Interrupt without requesting cancellation or reporting an application failure."""
+
+    substrate, ledger, bus, sessions, orch = _substrate(FunctionModel(stream_function=_always_park))
+    run_id = "lost-before-second-checkpoint"
+    await _seed(ledger, sessions, run_id)
+    first_id = await _park(substrate, run_id)
+    store = substrate.stasis_store
+    save = store.replace
+    consents = substrate.consents
+    assert consents is not None
+
+    async def interrupt_second_wait(run_id: str, snapshots: list[Any]) -> None:
+        current = await consents.latest_for_run(run_id)
+        if current is not None and current.id != first_id:
+            await consents.decide(current.id, approved=True, decided_by="magus")
+            raise WorkerExitedError
+        await save(run_id, snapshots)
+
+    with monkeypatch.context() as patch, suppress(WorkerExitedError):
+        patch.setattr(store, "replace", interrupt_second_wait)
+        await _resume(substrate, run_id, first_id, approved=True)
+
+    current = await consents.latest_for_run(run_id)
+    assert current is not None and current.id != first_id and current.status == "granted"
+    before = await ledger.get(run_id)
+    assert before is not None and before.status is RunStatus.RUNNING
+    assert len(orch.calls) == 1
+    await bus.wait_persisted(run_id)
+
+    queue = _RecordingQueue()
+    restarted = replace(substrate, bus=InProcessEventBus(ledger=ledger), queues={"runs": queue})
+    engine = RunEngine(
+        ledger=ledger,
+        bus=restarted.bus,
+        workflows=restarted.workflows,
+        queue_router=QueueRouter(routing={"default": RouteRule(queue="runs", priority=50)}),
+        queues=restarted.queues,
+        consents=consents,
+    )
+    ctx = {"run_substrate": restarted}
+    await engine.resume_consent(current.id)
+    assert await reconcile_runs(ctx) == {"status": "reconciled", "count": 1, "probe_errors": 0}
+    assert await reconcile_consents(ctx, engine=engine) == {"status": "reconciled", "count": 0, "probe_errors": 0}
+    result = await ledger.get(run_id)
+    assert result is not None and result.status is RunStatus.FAILED and result.error == "ghoul lost"
+    assert await consents.get(current.id) == current
+    assert await ledger.get_delivery(run_id, enqueue_seq=before.enqueue_seq + 1) is None
+    assert (await perform_run(ctx, run_id=run_id, enqueue_seq=before.enqueue_seq))["status"] == "skipped"
+    assert queue.enqueued == []
+    assert len(orch.calls) == 1
