@@ -1,0 +1,58 @@
+{
+  "observed_on": "2026-11-29",
+  "source_revision": "1805fc5e9ace987af84ada347a5b7685fd4d2eab",
+  "core_image_id": "sha256:56b08e9942df396b017ab4982ca686c62fa5f2b653200d5990d7f5d03bf813c8",
+  "backend": "make developer-fixture, default read-only mode, rootless Podman on Linux",
+  "frontend": "Vite development server, 127.0.0.1:5173",
+  "browser": "headless Chromium 145.0.7632.6 with a fresh context",
+  "unauthenticated_status": 401,
+  "authenticated_reads": [
+    {
+      "path": "/api/v1/altar/status",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/bridge",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/atlas/references",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/bridge/dictation",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/bridge/sessions/sess_46299ccb8c7b",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/orb/runs/6da8abfc-48dd-4dd5-9164-c2bf77928bd5",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/orb/runs/6da8abfc-48dd-4dd5-9164-c2bf77928bd5/events",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/loom",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/loom/bridge_chat/1",
+      "status": 200
+    }
+  ],
+  "synthetic_failed_run_id": "6da8abfc-48dd-4dd5-9164-c2bf77928bd5",
+  "selected_pattern": {
+    "id": "bridge_chat",
+    "revision": "1",
+    "heading": "Bridge Chat"
+  },
+  "actions": [
+    "Open the labelled synthetic conversation in Bridge",
+    "Use its Run actions to view the same Run in Orb",
+    "Follow Exact Pattern to the pinned revision in Loom"
+  ]
+}

@@ -216,8 +216,11 @@ under [vLLM](#vllm-integration).
 The developer fixture remains a separate memory composition with real controllers and
 security, synthetic failed Run/Pattern links and refusing execution. `make developer-fixture`
 runs it in the explicit OCI image at fixed internal `0.0.0.0:8000`, published only at host
-`127.0.0.1:8000`. Its current source and frontend guards remain; a new image/browser occurrence is
-pending. The default is read-only; explicit `CANVAS_AUTHORING=1` admits only Canvas and Project
+`127.0.0.1:8000`. On 29 November 2026 a fresh Chromium session received HTTP 401 before login.
+After login it followed the synthetic failed Run from Bridge to Orb, then opened the exact
+`bridge_chat@1` Pattern in Loom. The [browser receipt](https://github.com/hexanomicon/lychd/blob/main/tests/fixtures/runtime/developer-fixture-browser-2026-11-29.json)
+records the source revision, OCI image, Run identity and successful API reads. The default fixture
+is read-only. Explicit `CANVAS_AUTHORING=1` admits only Canvas and Project
 authoring into disposable memory under normal security checks. Execution, consent and physical
 transitions remain refused. The fixture reads no operator configuration or credentials and grants no production
 authority. [CONTRIBUTING](https://github.com/hexanomicon/lychd/blob/main/CONTRIBUTING.md)
