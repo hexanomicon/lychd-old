@@ -8,7 +8,7 @@ from importlib.machinery import ModuleSpec
 from pathlib import Path
 from types import ModuleType
 
-from lychd.config.settings.extensions import extension_id_parts
+from lychd.config.settings.extensions import ExtensionSettings, extension_id_parts
 from lychd.extensions.builtin.catalog import builtin_register_module, builtin_registration_order
 from lychd.extensions.context import ExtensionContext, ExtensionRegistrationContext
 from lychd.system.constants import PATH_EXTENSIONS_DIR
@@ -30,16 +30,18 @@ class ExtensionManager:
         crypt_root: Path | None = None,
     ) -> None:
         """Create a manager for explicit extension activation lists."""
-        self._builtins = list(builtins)
-        self._crypt = list(crypt)
+        self._selection = ExtensionSettings(builtins=tuple(builtins), crypt=tuple(crypt))
         self._crypt_root = crypt_root or PATH_EXTENSIONS_DIR
 
     def assemble(self) -> ExtensionContext:
         """Import selected extensions and return their registered contributions.
 
+        All activation IDs and selected Crypt shim paths are checked before registration.
         Each ``register()`` call runs inside a provenance bracket so stores can
         attribute contributions to the extension that made them.
         """
+        builtin_ids = builtin_registration_order(self._selection.builtins)
+        crypt_shims = [(name, self._crypt_module_path(name)) for name in self._selection.crypt]
         context = ExtensionContext()
 
         # Core pre-pass (wave4-design §3.4d): the Codex preauthorization schema is
@@ -50,13 +52,13 @@ class ExtensionManager:
         with context.provenance(_CORE_REGISTRANT_ID):
             context.runes.add_schema(CodexPreauthRune)
 
-        for activation_id in builtin_registration_order(self._builtins):
+        for activation_id in builtin_ids:
             registrant_id = f"{_BUILTIN_REGISTRANT_PREFIX}{activation_id}"
             self._register_builtin(activation_id, context.registration_view(registrant_id))
 
-        for activation_id in self._crypt:
+        for activation_id, module_path in crypt_shims:
             registrant_id = f"{_CRYPT_REGISTRANT_PREFIX}{activation_id}"
-            self._register_crypt(activation_id, context.registration_view(registrant_id))
+            self._register_crypt(activation_id, module_path, context.registration_view(registrant_id))
 
         context.freeze()
         return context
@@ -66,8 +68,7 @@ class ExtensionManager:
         module = importlib.import_module(module_path)
         self._call_register(module, activation_id, context)
 
-    def _register_crypt(self, activation_id: str, context: ExtensionRegistrationContext) -> None:
-        module_path = self._crypt_module_path(activation_id)
+    def _register_crypt(self, activation_id: str, module_path: Path, context: ExtensionRegistrationContext) -> None:
         module = self._load_module(module_path, activation_id)
         try:
             self._call_register(module, activation_id, context)
@@ -99,7 +100,7 @@ class ExtensionManager:
     def _crypt_module_path(self, extension_id: str) -> Path:
         """Resolve the selected Crypt extension register shim path without scanning."""
         register_py = self._crypt_root.joinpath(*extension_id_parts(extension_id), "register.py")
-        if register_py.exists():
+        if register_py.is_file():
             return register_py
 
         msg = f"Crypt extension '{extension_id}' was selected but no register shim exists at '{register_py}'."

@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 from textwrap import dedent
 from typing import ClassVar
+from unittest.mock import Mock
 
 import pytest
 
@@ -105,6 +106,25 @@ def test_crypt_module_names_are_injective_for_legal_activation_ids(tmp_path: Pat
 
     assert {schema.__name__ for schema in selected} == {"HyphenRune", "UnderscoreRune"}
     assert len({schema.__module__ for schema in selected}) == 2
+
+
+@pytest.mark.parametrize(
+    ("crypt", "message"),
+    [
+        (["selected", "selected"], "duplicate id"),
+        (["selected", "missing"], "no register shim"),
+    ],
+)
+def test_direct_manager_validates_selection_before_any_registration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, crypt: list[str], message: str
+) -> None:
+    _write_crypt_register(tmp_path, "selected", 'raise AssertionError("Crypt shim imported before validation")')
+    monkeypatch.setattr(
+        ExtensionManager, "_register_builtin", Mock(side_effect=AssertionError("builtin registration began"))
+    )
+
+    with pytest.raises(ValueError, match=message):
+        ExtensionManager(builtins=["tether"], crypt=crypt, crypt_root=tmp_path).assemble()
 
 
 @pytest.mark.parametrize("activation_id", ["alias//id", "alias/./id", "alias/../id"])
