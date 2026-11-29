@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from advanced_alchemy.base import UUIDAuditBase
-from sqlalchemy import CheckConstraint, ForeignKey, String, Text, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text, func, literal_column, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -70,3 +70,10 @@ class Run(UUIDAuditBase):
     )
     session: Mapped[Session | None] = relationship(back_populates="runs", lazy="noload")
     steps: Mapped[list[Step]] = relationship(back_populates="run", lazy="noload", cascade="all, delete-orphan")
+
+
+# Keep these constants literal so PostgreSQL can match the expression in generic prepared plans.
+bridge_request_suffix = func.right(
+    Run.intent[literal_column("'idempotency_key'")].astext, literal_column("36"), type_=String()
+)
+Index("ix_run_bridge_request_suffix", Run.session_id, bridge_request_suffix)

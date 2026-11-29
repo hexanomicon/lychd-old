@@ -791,7 +791,9 @@ Its named JSON SSE envelope carries `schema_version`, `run_id`, producer-stable 
 `kind`, `occurred_at`, and `payload`; kinds are `token`, `status`, `node`, `dispatch`,
 `transition`, `fragment`, `consent`, `log`, `done`, and `resync`. The server observes
 browser-managed `Last-Event-ID`, sends keepalives, and projects its process-local bus. Terminal
-runs receive `resync`, not invented token replay.
+runs receive `resync`, not invented token replay. After replacement of a process-local channel,
+an explicit `resync` can move the cursor backwards. Only the outstanding recovery for the same
+session, Run and projection generation can install that snapshot.
 
 The Bridge archive rail loads at most 50 session identities per page, ordered by exact creation
 timestamp and stable identity. An opaque, validated keyset cursor and visible **Load more** retain
@@ -842,6 +844,8 @@ Orb's separate retained-evidence SSE polls the ledger once per second, serving a
 per batch under the shared HTTP stream budget. Its versioned `evidence`, `reset`, and `settled`
 envelopes bind Run identity, requested `after_seq`, delivered `cursor`, and the safe snapshot.
 Live reads start at the snapshot's ledger head while history pagination keeps its own boundary.
+A row committed after the observed head remains eligible for the live reader, including when the
+initial history page was empty.
 `Last-Event-ID` overrides the initial query cursor on reconnect. Metadata-only updates may retain
 the cursor; omitted sequence intervals remain explicit gaps. A future cursor requires snapshot
 replacement. Ledger-terminal status drains the currently retained account before `settled` closes
@@ -903,7 +907,11 @@ id across refresh and navigation. Only the same verdict may retry after uncertai
 later middleware refusal. Late responses invalidate their owning session for reconciliation;
 newer snapshots retain authority. Unresolved decisions also trigger the document-unload warning.
 Bridge message submission likewise retains one client UUID across an ambiguous response, and durable
-Run admission maps that identity to exactly one canonical Run. A replay repairs an unresolved held
+Run admission maps that identity to one Run for the selected session across equivalent PostgreSQL
+UUID spellings. An ambiguous prior admission or an unconfirmed user turn leaves the offering
+unresolved. The operator can inspect the session and retry the same request.
+[Stored admission identities](06-persistence.md#delivery-and-recovery-identities)
+A replay repairs an unresolved held
 turn-retention gate before publication. Within one Bridge session, process-local admission permits
 that exact replay but refuses a different message while any prior Run remains nonterminal; terminal
 ledger truth admits the next turn without a separate active marker. The fixed visible `Magus` Sigil

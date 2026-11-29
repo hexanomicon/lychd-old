@@ -322,11 +322,17 @@ class BridgeController(Controller):
             await bridge_sessions.add_turn(canonical_id, BridgeTurn(role="user", content=prompt, run_id=run_id))
 
         try:
+            admission_session_id = await run_engine.ledger.resolve_bridge_admission_session(
+                canonical_id, request_id=data.request_id
+            )
+        except RunAdmissionConflictError:
+            raise ServiceUnavailableException(detail=_UNCONFIRMED_SUBMISSION) from None
+        try:
             webcrawler_admission = getattr(state.services, "webcrawler_admission", None)
             webcrawler_declaration = (
                 webcrawler_admission.declare(
                     prompt=prompt,
-                    request_id=uuid5(NAMESPACE_URL, f"lychd:scout:bridge:{session_id}:{data.request_id}"),
+                    request_id=uuid5(NAMESPACE_URL, f"lychd:scout:bridge:{admission_session_id}:{data.request_id}"),
                     authentication=request.auth,
                 )
                 if webcrawler_admission is not None
@@ -334,14 +340,14 @@ class BridgeController(Controller):
             )
             handle = await run_engine.submit(
                 Intent(
-                    session_id=session_id,
+                    session_id=admission_session_id,
                     prompt=prompt,
                     source="bridge",
                     sigil_name=sigil.name,
                     sigil_scopes=frozenset(sigil.scopes),
                 ),
                 retain_before_publish=retain_user_turn,
-                idempotency_key=f"bridge:{session_id}:{data.request_id}",
+                idempotency_key=f"bridge:{admission_session_id}:{data.request_id}",
                 exclusive_session=True,
                 webcrawler_declaration=webcrawler_declaration,
             )
@@ -708,10 +714,10 @@ class BridgeController(Controller):
         if session is None:
             raise NotFoundException(detail="Unknown session.")
         ledger = cast("RunLedger", state.services.ledger)
-        runs = await ledger.list_for_session(session_id)
+        runs = await ledger.list_for_session(session.id)
         pending = await consents.pending_views_for_runs(frozenset(run.run_id for run in runs))
         return SessionInspector(
-            session_id=session_id,
+            session_id=session.id,
             title=session.title,
             turn_count=len(session.turns),
             pending_count=len(pending),

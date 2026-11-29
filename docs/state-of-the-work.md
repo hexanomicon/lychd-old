@@ -175,6 +175,9 @@ The [naming migration](https://github.com/hexanomicon/lychd/blob/main/src/lychd/
 follows at `0027` and adds the table for accepted [names](#primus-naming).
 The [paired Intercom inbox migration](https://github.com/hexanomicon/lychd/blob/main/src/lychd/db/migrations/versions/0028_intercom_inbox.py)
 follows at `0028` and retains incoming tasks and spent request signatures.
+Revision `0029` indexes Bridge request lookup by session and request UUID suffix. Admission
+checks the retained key, Run and session identities before replay. The index accepts existing
+duplicate keys so the operator can inspect ambiguous admissions.
 Reconciling that source does not renew either the 21 October production observation or the imported
 22–23 October peer and companion observations. Their source maps, migration identities,
 dependencies, and limits remain dated evidence. Qualification of the current combined source

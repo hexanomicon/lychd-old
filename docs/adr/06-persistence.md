@@ -385,6 +385,17 @@ and never triggers silent application replay.
 
 ### Delivery and recovery identities
 
+For Bridge, the session foreign key supplies the identity shown in snapshots and links.
+The retained Intent preserves the original session spelling used by the worker and its admission key.
+A retry checks the deterministic Run ID, session foreign key and full key before releasing a held
+delivery. Revision `0029` indexes the session and request UUID suffix to find historical spellings.
+The index is nonunique so conflicting records remain available for inspection. Creating or dropping
+it preserves the Run rows. Each operation caps the lock wait at two seconds and honors a shorter
+configured wait. Index creation blocks writers to the Run table while the index builds. A single
+transaction upgrading from `0027` inherits the five-second statement timeout set by `0028`.
+Operators who need a longer build window can commit the upgrade to `0028` first, then upgrade
+to `0029` under their configured statement timeout.
+
 Each Run hop also owns one `run_delivery` row. Run admission or wait re-admission and its exact
 delivery identity commit together; broker publication happens afterward under an idempotent key.
 `HELD`, `PENDING`, `PUBLISHED`, `CLAIMED`, and `SETTLED` distinguish admission custody from broker

@@ -583,27 +583,26 @@ class RunEngine:
             msg = "Naming, capability, Archive, semantic, Webcrawler, peer and delegation bindings are server-owned admission metadata, not caller Intent."
             raise ValueError(msg)
         if exclusive_session:
-            session_key = ("exclusive_session", intent.session_id)
+            # A retained Bridge request may carry its original UUID URL spelling.
+            session_owner = intent.session_id
+            with suppress(ValueError):
+                session_owner = str(UUID(session_owner))
+            session_key = ("exclusive_session", session_owner)
             while not self.admissions.begin(session_key):
                 await self.admissions.wait(session_key)
             try:
-                if idempotency_key is not None:
-                    existing = await self.ledger.get_idempotent(intent, idempotency_key=idempotency_key)
-                    if existing is not None:
-                        return await self._submit_singleflight(
-                            intent,
-                            retain_before_publish=retain_before_publish,
-                            idempotency_key=idempotency_key,
-                            webcrawler_declaration=webcrawler_declaration,
-                            feed_declaration=feed_declaration,
-                            peer_declaration=peer_declaration,
-                        )
-                active = await self.ledger.get_nonterminal_for_session(intent.session_id)
-                if active is not None:
-                    from lychd.domain.cortex.ledger import RunAdmissionConflictError
+                existing = (
+                    await self.ledger.get_idempotent(intent, idempotency_key=idempotency_key)
+                    if idempotency_key is not None
+                    else None
+                )
+                if existing is None:
+                    active = await self.ledger.get_nonterminal_for_session(intent.session_id)
+                    if active is not None:
+                        from lychd.domain.cortex.ledger import RunAdmissionConflictError
 
-                    msg = f"Bridge session already has active Run {active.run_id!r}."
-                    raise RunAdmissionConflictError(msg)
+                        msg = f"Bridge session already has active Run {active.run_id!r}."
+                        raise RunAdmissionConflictError(msg)
                 return await self._submit_singleflight(
                     intent,
                     retain_before_publish=retain_before_publish,

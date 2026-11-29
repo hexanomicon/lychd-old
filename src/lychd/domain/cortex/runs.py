@@ -203,12 +203,20 @@ class RunRecord:
     started_at: datetime | None = None
     finished_at: datetime | None = None
 
+    # An older Bridge admission may have named the relational session with a different UUID spelling.
+    retained_session_spelling: str | None = field(default=None, kw_only=True)
+
+    @property
+    def intent_session_id(self) -> str:
+        """Return the exact admitted identity used in worker state, digests and idempotent replay."""
+        return self.session_id if self.retained_session_spelling is None else self.retained_session_spelling
+
     def to_intent(self) -> Intent:
         """Rebuild the `Intent` that spawned this run (for `workflow.make_state`)."""
         from lychd.agents.router import Intent  # deferred: avoid a cortex→agents import cycle
 
         return Intent(
-            session_id=self.session_id,
+            session_id=self.intent_session_id,
             run_id=self.run_id,
             prompt=self.prompt,
             source=self.source,

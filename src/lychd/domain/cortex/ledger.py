@@ -310,7 +310,7 @@ def _idempotent_run_uuid(idempotency_key: str) -> UUID:
 def _assert_idempotent_replay(record: RunRecord, intent: Intent) -> None:
     """Reject reuse of one admission key for materially different work."""
     if (
-        record.session_id != intent.session_id
+        record.intent_session_id != intent.session_id
         or record.prompt != intent.prompt
         or record.source != intent.source
         or record.sigil_name != intent.sigil_name
@@ -398,6 +398,10 @@ class RunLedger(Protocol):
         hold_delivery: bool = False,
     ) -> tuple[RunRecord, bool]:
         """Create once or return the exact prior admission and whether this call created it."""
+        ...
+
+    async def resolve_bridge_admission_session(self, session_id: str, *, request_id: UUID) -> str:
+        """Return the original Bridge key spelling for an existing request, or the session store's ID."""
         ...
 
     async def get_idempotent(self, intent: Intent, *, idempotency_key: str) -> RunRecord | None:
@@ -742,6 +746,11 @@ class InMemoryRunLedger:
         )
         self._idempotency_keys[run_id] = idempotency_key
         return record, True
+
+    async def resolve_bridge_admission_session(self, session_id: str, *, request_id: UUID) -> str:
+        """Memory Bridge sessions use exact opaque IDs and retain no data across upgrades."""
+        _ = request_id
+        return session_id
 
     async def get_idempotent(self, intent: Intent, *, idempotency_key: str) -> RunRecord | None:
         """Return a validated in-memory replay before consulting current routing."""
@@ -1359,6 +1368,65 @@ class DbRunLedger:
             priority=priority,
             hold_delivery=hold_delivery,
         )
+
+    async def resolve_bridge_admission_session(self, session_id: str, *, request_id: UUID) -> str:
+        """Check canonical Run identity and pre-canonical Bridge keys, including terminal and unreleased Runs.
+
+        The old Bridge named its Run and any Scout declaration using the accepted URL
+        spelling. Preserve those names on replay. Two retained names for the same request
+        have independent delivery truth and cannot be reconciled by choosing either.
+        """
+        from sqlalchemy import and_, or_, select
+
+        from lychd.db.models.run import Run, bridge_request_suffix
+
+        try:
+            session_uuid = UUID(session_id)
+        except ValueError:
+            return session_id
+        canonical_run_id = _idempotent_run_uuid(f"bridge:{session_uuid}:{request_id}")
+        stored_key = Run.intent["idempotency_key"]
+        async with self._session_factory() as session:
+            rows = (
+                await session.execute(
+                    select(Run.id, Run.session_id, Run.intent["session_id"], stored_key)
+                    .where(
+                        or_(
+                            Run.id == canonical_run_id,
+                            and_(
+                                Run.session_id == session_uuid,
+                                bridge_request_suffix == str(request_id),
+                                stored_key.astext.like(f"bridge:%:{request_id}"),
+                            ),
+                        )
+                    )
+                    .limit(2)
+                )
+            ).all()
+        if not rows:
+            return str(session_uuid)
+        if len(rows) > 1:
+            msg = "Bridge request has multiple retained Run identities."
+            raise RunAdmissionConflictError(msg)
+        run_id, owner_id, spelling, key = rows[0]
+        if not isinstance(spelling, str):
+            msg = "Retained Bridge request has an invalid session identity."
+            raise RunAdmissionConflictError(msg)
+        try:
+            original_session = UUID(spelling)
+        except ValueError as exc:
+            msg = "Retained Bridge request has an invalid session identity."
+            raise RunAdmissionConflictError(msg) from exc
+        if (
+            owner_id != session_uuid
+            or original_session != session_uuid
+            or not isinstance(key, str)
+            or key != f"bridge:{spelling}:{request_id}"
+            or run_id != _idempotent_run_uuid(key)
+        ):
+            msg = "Retained Bridge request does not match its Run or session identity."
+            raise RunAdmissionConflictError(msg)
+        return spelling
 
     async def get_idempotent(self, intent: Intent, *, idempotency_key: str) -> RunRecord | None:
         """Return a validated PostgreSQL replay before consulting current routing."""
@@ -2503,9 +2571,12 @@ class DbRunLedger:
                 "admitted_peer": intent.get("admitted_peer"),
             }
         )
+        session_fk = getattr(row, "session_id", None)
+        session_id = str(session_fk) if session_fk is not None else parsed_intent.session_id
         return RunRecord(
             run_id=str(row.id),  # type: ignore[attr-defined]
-            session_id=str(intent.get("session_id", "")),
+            session_id=session_id,
+            retained_session_spelling=parsed_intent.session_id if parsed_intent.session_id != session_id else None,
             workflow_name=str(row.workflow_name),  # type: ignore[attr-defined]
             pattern_manifest=dict(row.pattern_manifest),  # type: ignore[attr-defined]
             source=str(row.source),  # type: ignore[attr-defined]
