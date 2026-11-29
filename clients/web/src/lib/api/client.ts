@@ -25,7 +25,7 @@ import type {
 } from "./models";
 import { csrfHeadersFromCookie, type CsrfContract } from "./csrf";
 import { runEventEnvelopeSchema, transitionEventSchema } from "./runtime";
-import { initialRunEventCursor, reduceRunEventCursor } from "./run-stream";
+import { initialRunEventCursor, reduceRunEventCursor, type RunRefetchReason } from "./run-stream";
 
 const client = createClient<paths>();
 let csrfContract: CsrfContract | null = null;
@@ -479,7 +479,7 @@ export function listenToRun(
   runId: string,
   onEvent: (event: ReturnType<typeof runEventEnvelopeSchema.parse>) => void,
   onFault: (message: string) => void,
-  onRefetch: () => Promise<{ cursor: number; terminal: boolean }>,
+  onRefetch: (reason: RunRefetchReason) => Promise<{ cursor: number; terminal: boolean }>,
   options: RunStreamOptions = {}
 ): () => void {
   const source = new EventSource(`/api/v1/bridge/runs/${encodeURIComponent(runId)}/events`);
@@ -526,17 +526,17 @@ export function listenToRun(
         const event = pending.shift()!;
         const disposition = reduceRunEventCursor(cursor, event);
         cursor = disposition.cursor;
-        if (disposition.refetch) {
+        if (disposition.action === "gap" || disposition.action === "resync") {
           refetching = true;
-          const snapshot = await onRefetch();
+          const snapshot = await onRefetch(disposition.action);
           if (stopped) return;
           cursor = initialRunEventCursor(snapshot.cursor);
           refetching = false;
           if (snapshot.terminal) close();
-        } else if (disposition.deliver) {
+        } else if (disposition.action === "deliver") {
           onEvent(event);
+          if (event.kind === "done") close();
         }
-        if (event.kind === "done") close();
       }
     } catch {
       fault("The authoritative run snapshot could not be refreshed.");

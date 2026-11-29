@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fixtureRun, pattern } from "$lib/pages/orb/state/__fixtures__/snapshot";
 import { stationDurations } from "./orb-evidence";
 import { matchesOrbPattern } from "$lib/graph/model";
-import { mergeOrbEvidence, mergeOrbGaps, orbEvidenceNodeId, projectOrb, projectOrbField } from "./orb";
+import { mergeOrbEvidence, mergeOrbGaps, mergeOrbLiveWindow, orbEvidenceNodeId, projectOrb, projectOrbField } from "./orb";
 
 describe("Orb semantic graph", () => {
   it("shows the bound workflow title while preserving the same Run identity as its unopened lane", () => {
@@ -89,6 +89,23 @@ describe("Orb semantic graph", () => {
   it("deduplicates replayed immutable identities and keeps supplied sequence order", () => {
     const event = fixtureRun().evidence[0]!;
     expect(mergeOrbEvidence([event], [{ ...event, event_id: "second", seq: 1 }, event]).map((item) => item.event_id)).toEqual([event.event_id, "second"]);
+  });
+
+  it("bounds live evidence and gaps after merging replayed identities", () => {
+    const event = fixtureRun().evidence[0]!;
+    const evidence = Array.from({ length: 100 }, (_, seq) => ({ ...event, seq, event_id: String(seq) }));
+    const gaps = evidence.map(({ seq }) => ({ start_seq: seq, end_seq: seq, classification: "unknown_or_omitted" as const }));
+    const incoming = {
+      evidence: [{ ...event, seq: 100, event_id: "100" }, evidence[0]!],
+      gaps: [gaps[0]!, { ...gaps[0]!, start_seq: 100, end_seq: 100 }]
+    };
+
+    const merged = mergeOrbLiveWindow({ evidence, gaps }, incoming);
+
+    expect(merged.evidence).toEqual([...evidence.slice(1), incoming.evidence[0]]);
+    expect(merged.gaps).toEqual([...gaps.slice(1), incoming.gaps[1]]);
+    expect(merged.droppedEvidence).toBe(1);
+    expect(mergeOrbLiveWindow(merged, { evidence: [], gaps: [] }).droppedEvidence).toBe(0);
   });
 
   it("merges exact gap intervals without sorting or mutating supplied pages", () => {

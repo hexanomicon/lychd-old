@@ -91,6 +91,50 @@ afterEach(() => {
 });
 
 describe("run stream lifecycle", () => {
+  it("ignores a replayed done and closes on a contiguous done", () => {
+    const onEvent = vi.fn();
+    const onRefetch = vi.fn();
+    listenToRun("run-a", onEvent, vi.fn(), onRefetch, { initialCursor: 4 });
+    const source = FakeEventSource.instances[0]!;
+    source.emit("done", JSON.stringify({ ...runEvent(4), kind: "done" }));
+    expect(source.closeCalls).toBe(0);
+    expect(onEvent).not.toHaveBeenCalled();
+    source.emit("done", JSON.stringify({ ...runEvent(5), kind: "done" }));
+    expect(onEvent).toHaveBeenCalledOnce();
+    expect(onEvent.mock.calls[0]![0].seq).toBe(5);
+    expect(source.closeCalls).toBe(1);
+    expect(onRefetch).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("uses recovered terminal=%s after a gapped done", async (terminal) => {
+    const recovery = deferred<{ cursor: number; terminal: boolean }>();
+    const onEvent = vi.fn();
+    const onRefetch = vi.fn(() => recovery.promise);
+    listenToRun("run-a", onEvent, vi.fn(), onRefetch);
+    const source = FakeEventSource.instances[0]!;
+    source.emit("done", JSON.stringify({ ...runEvent(3), kind: "done" }));
+    source.emit("token", JSON.stringify(runEvent(4)));
+    expect(onRefetch).toHaveBeenCalledOnce();
+    recovery.resolve({ cursor: 3, terminal });
+    await recovery.promise;
+    expect(source.closeCalls).toBe(terminal ? 1 : 0);
+    expect(onEvent.mock.calls.map(([event]) => event.seq)).toEqual(terminal ? [] : [4]);
+  });
+
+  it.each([["resync", "resync"], ["token", "gap"]] as const)(
+    "identifies why a %s event needs a replacement snapshot", async (kind, reason) => {
+      const recovery = deferred<{ cursor: number; terminal: boolean }>();
+      const onRefetch = vi.fn(() => recovery.promise);
+      const stop = listenToRun("run-a", vi.fn(), vi.fn(), onRefetch, { initialCursor: 4 });
+      const source = FakeEventSource.instances[0]!;
+      source.emit(kind, JSON.stringify({ ...runEvent(kind === "resync" ? 0 : 7), kind }));
+      expect(onRefetch).toHaveBeenCalledWith(reason);
+      recovery.resolve({ cursor: 7, terminal: false });
+      await recovery.promise;
+      stop();
+    }
+  );
+
   it("reduces queued events against the replacement snapshot cursor in order", async () => {
     const recovery = deferred<{ cursor: number; terminal: boolean }>();
     const onRefetch = vi.fn(() => recovery.promise);

@@ -1,4 +1,5 @@
 import type { BridgeSnapshot, RunProjectionSnapshot } from "$lib/api/models";
+import type { RunRefetchReason } from "$lib/api/run-stream";
 
 export type LiveTurn = {
   sessionId: string;
@@ -75,7 +76,8 @@ export function liveTurnFromSnapshot(
 export function replaceLiveTurnFromSnapshot(
   current: LiveTurn,
   snapshot: RunProjectionSnapshot,
-  expectedGeneration?: number
+  expectedGeneration?: number,
+  reason?: RunRefetchReason
 ): LiveTurn {
   if (current.runId !== snapshot.run_id) {
     throw new Error("A run snapshot cannot replace a different live turn.");
@@ -89,7 +91,9 @@ export function replaceLiveTurnFromSnapshot(
   ) {
     return current;
   }
-  if (snapshot.cursor < current.cursor) return current;
+  // An explicit resync can follow a process restart onto a fresh event channel.
+  const resetCursor = reason === "resync" && expectedGeneration === current.authorityGeneration;
+  if (snapshot.cursor < current.cursor && !resetCursor) return current;
   return liveTurnFromSnapshot(snapshot, current.authorityGeneration + 1);
 }
 

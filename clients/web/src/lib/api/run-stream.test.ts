@@ -21,9 +21,9 @@ describe("run event cursor", () => {
     const duplicate = reduceRunEventCursor(first.cursor, event(0));
     const next = reduceRunEventCursor(duplicate.cursor, event(1));
 
-    expect(first).toMatchObject({ deliver: true, refetch: false });
-    expect(duplicate).toMatchObject({ deliver: false, refetch: false });
-    expect(next).toMatchObject({ deliver: true, refetch: false });
+    expect(first).toMatchObject({ action: "deliver" });
+    expect(duplicate).toMatchObject({ action: "ignore" });
+    expect(next).toMatchObject({ action: "deliver" });
   });
 
   it("continues after a cursor restored from the Bridge snapshot", () => {
@@ -31,8 +31,8 @@ describe("run event cursor", () => {
     const replay = reduceRunEventCursor(restored, event(17));
     const continuation = reduceRunEventCursor(replay.cursor, event(18));
 
-    expect(replay).toMatchObject({ deliver: false, refetch: false });
-    expect(continuation).toMatchObject({ deliver: true, refetch: false });
+    expect(replay).toMatchObject({ action: "ignore" });
+    expect(continuation).toMatchObject({ action: "deliver" });
   });
 
   it("gates a numeric gap without advancing or delivering it", () => {
@@ -41,8 +41,7 @@ describe("run event cursor", () => {
 
     expect(result).toEqual({
       cursor,
-      deliver: false,
-      refetch: true
+      action: "gap"
     });
   });
 
@@ -52,9 +51,8 @@ describe("run event cursor", () => {
 
     expect(reset).toEqual({
       cursor: { lastSeq: 41 },
-      deliver: false,
-      refetch: true
+      action: "resync"
     });
-    expect(replay).toMatchObject({ deliver: true, refetch: false });
+    expect(replay).toMatchObject({ action: "deliver" });
   });
 });

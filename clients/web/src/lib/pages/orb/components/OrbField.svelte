@@ -5,7 +5,7 @@
   import { getOrbRun } from "$lib/api/client";
   import type { OrbRunPage, OrbRunSnapshot } from "$lib/api/models";
   import { getOrbCatalogue, listenToOrb, orbSnapshotSchema, type OrbConnection } from "$lib/pages/orb/state/live";
-  import { mergeOrbEvidence, mergeOrbGaps, projectOrbField, type OrbDetailLevel, type OrbFieldLens } from "$lib/pages/orb/state/orb";
+  import { mergeOrbLiveWindow, projectOrbField, type OrbDetailLevel, type OrbFieldLens } from "$lib/pages/orb/state/orb";
   import { matchesOrbPattern } from "$lib/graph/model";
   import { attachRuntime, projectRuntime } from "$lib/pages/orb/state/runtime-projection";
   import { observeRuntime, emptyRuntimeState, type RuntimeReadState } from "$lib/pages/orb/state/runtime";
@@ -353,11 +353,10 @@
           onFrame: (frame) => {
             if (!current()) return;
             updateLens(id, (lens) => {
-              const all = mergeOrbEvidence(lens.snapshot.evidence, frame.snapshot.evidence);
-              const gaps = mergeOrbGaps(lens.snapshot.gaps, frame.snapshot.gaps).slice(-100);
-              return { ...lens, snapshot: { ...frame.snapshot, evidence: all.slice(-100), gaps },
+              const { evidence, gaps, droppedEvidence } = mergeOrbLiveWindow(lens.snapshot, frame.snapshot);
+              return { ...lens, snapshot: { ...frame.snapshot, evidence, gaps },
                 pattern: frame.snapshot.workflow && matchesOrbPattern(frame.snapshot, frame.snapshot.workflow) ? frame.snapshot.workflow : null,
-                trimmed: lens.trimmed || all.length > 100 };
+                trimmed: lens.trimmed || droppedEvidence > 0 };
             });
             observeRun(frame.snapshot.run);
             captureField();

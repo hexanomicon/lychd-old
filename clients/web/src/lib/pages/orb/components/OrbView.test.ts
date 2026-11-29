@@ -556,6 +556,41 @@ it("hands exact Run and event context to Bridge and the pinned Pattern", async (
 
 
 describe("Orb selected-Run live ownership", () => {
+  it("loads the evicted prefix from the start when the initial retained page was empty", async () => {
+    const empty = { ...snapshot, ledger_head_seq: -1, page_end_seq: null, evidence: [] };
+    const records = Array.from({ length: 101 }, (_, seq) => ({
+      ...snapshot.evidence[0]!, seq, event_id: `live-${seq}`, summary: `Observation ${seq}`
+    }));
+    vi.mocked(getOrbRun)
+      .mockResolvedValueOnce(empty)
+      .mockResolvedValueOnce({
+        ...snapshot, ledger_head_seq: 100, page_end_seq: 99, next_after_seq: 99, has_more: true, evidence: records.slice(0, 100)
+      })
+      .mockResolvedValueOnce({ ...snapshot, ledger_head_seq: 100, page_end_seq: 100, evidence: records.slice(100) });
+    const view = render(OrbView, { runId: "run-a" });
+    await waitFor(() => expect(listenToOrb).toHaveBeenCalledOnce());
+    const callbacks = vi.mocked(listenToOrb).mock.calls[0]![2];
+    const more = () => screen.queryByRole("button", { name: "Load more retained evidence" });
+    expect(more()).toBeNull();
+
+    const frame = (from: number, through: number) => ({
+      schema_version: 1 as const, run_id: "run-a", kind: "evidence" as const, after_seq: from - 1, cursor: through,
+      snapshot: { ...snapshot, ledger_head_seq: through, page_end_seq: through, evidence: records.slice(from, through + 1) }
+    });
+    await act(() => callbacks.onFrame(frame(0, 99)));
+    expect(more()).toBeNull();
+    await act(() => callbacks.onFrame(frame(100, 100)));
+    expect(screen.queryByText("Observation 0", { exact: true })).toBeNull();
+
+    await fireEvent.click(more()!);
+    expect(getOrbRun).toHaveBeenNthCalledWith(2, "run-a", expect.objectContaining({ afterSeq: -1 }));
+    expect(await screen.findByText("Observation 0", { exact: true })).toBeTruthy();
+    await fireEvent.click(more()!);
+    expect(getOrbRun).toHaveBeenNthCalledWith(3, "run-a", expect.objectContaining({ afterSeq: 99 }));
+    await waitFor(() => expect(more()).toBeNull());
+    view.unmount();
+  });
+
   it("freezes historical Animator evidence across live-window eviction and resumes on Follow latest", async () => {
     const view = render(OrbView, { runId: "run-a" });
     await waitFor(() => expect(listenToOrb).toHaveBeenCalledOnce());

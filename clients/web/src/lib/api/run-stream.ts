@@ -4,10 +4,11 @@ export type RunEventCursor = {
   lastSeq: number;
 };
 
+export type RunRefetchReason = "gap" | "resync";
+
 export type RunEventDisposition = {
   cursor: RunEventCursor;
-  deliver: boolean;
-  refetch: boolean;
+  action: "deliver" | "ignore" | RunRefetchReason;
 };
 
 export function initialRunEventCursor(lastSeq = -1): RunEventCursor {
@@ -28,19 +29,17 @@ export function reduceRunEventCursor(
   if (event.kind === "resync") {
     return {
       cursor: { lastSeq: event.seq },
-      deliver: false,
-      refetch: true
+      action: "resync"
     };
   }
   if (event.seq <= cursor.lastSeq) {
-    return { cursor, deliver: false, refetch: false };
+    return { cursor, action: "ignore" };
   }
   if (event.seq !== cursor.lastSeq + 1) {
-    return { cursor, deliver: false, refetch: true };
+    return { cursor, action: "gap" };
   }
   return {
     cursor: { lastSeq: event.seq },
-    deliver: true,
-    refetch: false
+    action: "deliver"
   };
 }

@@ -19,7 +19,7 @@
   import OrbAffect from "./OrbAffect.svelte";
   import { appraisalSource, markAppraisal, type LocalAppraisal } from "../state/affect";
   import PageHeader from "$lib/components/shared/PageHeader.svelte";
-  import { projectOrb, orbEvidenceNodeId, mergeOrbEvidence, mergeOrbGaps } from "$lib/pages/orb/state/orb";
+  import { projectOrb, orbEvidenceNodeId, mergeOrbEvidence, mergeOrbGaps, mergeOrbLiveWindow } from "$lib/pages/orb/state/orb";
   import { matchesOrbPattern } from "$lib/graph/model";
   import { listenToOrb, type OrbConnection } from "$lib/pages/orb/state/live";
   import { bridgeConsentHref, bridgeRunHref, loomOriginHref, scavengerRunHref } from "$lib/navigation/instruments";
@@ -71,12 +71,13 @@
   let snapshot = $derived.by((): OrbRunSnapshot | null => {
     if (!history) return null;
     const latest = livePage ?? history;
+    const recoverLivePrefix = liveDropped > 0 && latest.ledger_head_seq > (history.page_end_seq ?? -1);
     return { ...history, ...latest,
       evidence: mergeOrbEvidence(history.evidence, liveRecords, pinnedEvidence ? [pinnedEvidence] : []),
       gaps: mergeOrbGaps(history.gaps, liveGaps),
-      has_more: history.has_more || (liveDropped > 0 && latest.ledger_head_seq > (history.page_end_seq ?? -1)),
+      has_more: history.has_more || recoverLivePrefix,
       page_end_seq: history.page_end_seq,
-      next_after_seq: history.next_after_seq ?? history.page_end_seq
+      next_after_seq: history.next_after_seq ?? history.page_end_seq ?? (recoverLivePrefix ? -1 : null)
     };
   });
   let pattern = $derived(snapshot?.workflow && matchesOrbPattern(snapshot, snapshot.workflow) ? snapshot.workflow : null);
@@ -380,10 +381,10 @@
         metadataVersion++;
         liveCursor = frame.cursor;
         livePage = frame.snapshot;
-        const records = mergeOrbEvidence(liveRecords, frame.snapshot.evidence);
-        liveDropped += Math.max(0, records.length - 100);
-        liveRecords = records.slice(-100);
-        liveGaps = mergeOrbGaps(liveGaps, frame.snapshot.gaps).slice(-100);
+        const window = mergeOrbLiveWindow({ evidence: liveRecords, gaps: liveGaps }, frame.snapshot);
+        liveDropped += window.droppedEvidence;
+        liveRecords = window.evidence;
+        liveGaps = window.gaps;
         const last = frame.snapshot.evidence.at(-1);
         if (last && following && playbackCursor === null) { focusId = orbEvidenceNodeId(last, pattern); focusRevision++; }
       }

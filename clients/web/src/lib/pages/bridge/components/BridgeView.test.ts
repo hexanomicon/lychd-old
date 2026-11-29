@@ -880,6 +880,48 @@ describe("Bridge route and stream ownership", () => {
     remounted.unmount();
   });
 
+  it.each(["resync", "gap"] as const)("accepts a restarted cursor only on explicit resync (%s)", async (reason) => {
+    getSnapshotMock.mockResolvedValue(snapshot("session-a", [projection()]));
+    const view = render(BridgeView, { sessionId: "session-a" });
+    expect(await screen.findByText("authoritative partial")).toBeTruthy();
+    const stream = listenMock.mock.calls[0]!;
+    getRunSnapshotMock.mockResolvedValue({ ...projection(), cursor: -1, content: "" });
+
+    await act(async () => {
+      const refreshed = await stream[3](reason);
+      expect(refreshed).toEqual({ cursor: reason === "resync" ? -1 : 17, terminal: false });
+      stream[1](event("run-a", 0, "token", { text: "first token after restart" }));
+    });
+
+    if (reason === "resync") {
+      expect(await screen.findByText("first token after restart")).toBeTruthy();
+      expect(screen.queryByText("authoritative partial")).toBeNull();
+    } else {
+      expect(screen.getByText("authoritative partial")).toBeTruthy();
+      expect(screen.queryByText("first token after restart")).toBeNull();
+    }
+    view.unmount();
+  });
+
+  it("rejects a delayed resync when newer authority arrived during the request", async () => {
+    getSnapshotMock.mockResolvedValue(snapshot("session-a", [projection()]));
+    const view = render(BridgeView, { sessionId: "session-a" });
+    expect(await screen.findByText("authoritative partial")).toBeTruthy();
+    const recovery = deferred<RunProjectionSnapshot>();
+    getRunSnapshotMock.mockReturnValueOnce(recovery.promise);
+    const stream = listenMock.mock.calls[0]!;
+
+    await act(async () => {
+      const pending = stream[3]("resync");
+      stream[1](event("run-a", 18, "token", { text: " updated" }));
+      recovery.resolve({ ...projection(), cursor: -1, content: "" });
+      expect(await pending).toEqual({ cursor: 18, terminal: false });
+    });
+
+    expect(await screen.findByText("authoritative partial updated")).toBeTruthy();
+    view.unmount();
+  });
+
   it("performs one bounded authoritative recovery after a hard close", async () => {
     const active = projection();
     getSnapshotMock.mockResolvedValue(snapshot("session-a", [active]));

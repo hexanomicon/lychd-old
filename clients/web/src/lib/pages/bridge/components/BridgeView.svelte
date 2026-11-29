@@ -784,7 +784,7 @@
         notifyVoice();
       },
       (message) => omen(message, false),
-      async () => {
+      async (reason) => {
         if (destroyed) return { cursor: initialCursor, terminal: true };
         omen("The run stream lost history; refreshing its authoritative snapshot.", false);
         const expectedGeneration = liveTurns.find(
@@ -799,7 +799,8 @@
           refreshed = replaceLiveTurnFromSnapshot(
             $state.snapshot(active),
             projection,
-            expectedGeneration
+            expectedGeneration,
+            reason
           );
           liveTurns[index] = refreshed;
           if (snapshot?.session?.id === targetSessionId) {

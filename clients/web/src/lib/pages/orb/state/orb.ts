@@ -80,6 +80,18 @@ export function mergeOrbGaps(...pages: readonly (readonly Gap[])[]): Gap[] {
   return [...byInterval.values()];
 }
 
+type OrbLiveWindow = Pick<OrbRunSnapshot, "evidence" | "gaps">;
+const LIVE_WINDOW_LIMIT = 100;
+
+export function mergeOrbLiveWindow(current: OrbLiveWindow, incoming: OrbLiveWindow) {
+  const records = mergeOrbEvidence(current.evidence, incoming.evidence);
+  return {
+    evidence: records.slice(-LIVE_WINDOW_LIMIT),
+    gaps: mergeOrbGaps(current.gaps, incoming.gaps).slice(-LIVE_WINDOW_LIMIT),
+    droppedEvidence: Math.max(0, records.length - LIVE_WINDOW_LIMIT)
+  };
+}
+
 export type OrbDetailLevel = "runs" | "stations" | "occurrences" | "records";
 export interface OrbFieldLens { readonly snapshot: OrbRunSnapshot; readonly pattern: LoomView | null; readonly trimmed?: boolean }
 export interface OrbFieldSelection { readonly runId: string; readonly eventId?: string }
