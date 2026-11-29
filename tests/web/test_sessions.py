@@ -123,6 +123,26 @@ async def test_memory_session_boundaries_detach_nested_values() -> None:
     assert second.message_history == [{"parts": [{"text": "kept"}]}]
 
 
+@pytest.mark.asyncio
+async def test_failed_history_copy_leaves_memory_settlement_retryable() -> None:
+    class UncopyableMessage:
+        def __deepcopy__(self, _memo: dict[int, object]) -> object:
+            msg = "history serialization failed"
+            raise ValueError(msg)
+
+    store = BridgeSessionStore()
+    session = await store.create_session()
+    turn = BridgeTurn(role="agent", content="reply", run_id="retry")
+    with pytest.raises(ValueError, match="history serialization failed"):
+        await store.settle_agent_turn(session.id, turn, new_messages=[UncopyableMessage()])
+    await store.settle_agent_turn(session.id, turn, new_messages=[{"kind": "response"}])
+
+    settled = await store.session_for_run("retry")
+    assert settled is not None
+    assert settled.turns == [turn]
+    assert settled.message_history == [{"kind": "response"}]
+
+
 def test_db_record_normalizes_legacy_fragment_keys_into_inert_descriptors() -> None:
     store = DbBridgeSessionStore(cast("Any", lambda: None), sigil_name="magus")
     row = SimpleNamespace(

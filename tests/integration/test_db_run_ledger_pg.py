@@ -1635,3 +1635,56 @@ async def test_session_settlement_is_locked_and_atomic_in_postgresql(
     assert unchanged is not None
     assert [turn.content for turn in unchanged.turns] == ["settled"]
     assert unchanged.message_history == [{"kind": "baseline"}, {"kind": "response"}]
+
+
+@pytest.mark.asyncio
+async def test_settled_turn_projection_reads_only_the_latest_matching_agent_turn(
+    pg_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    store = DbBridgeSessionStore(pg_factory, sigil_name="magus")
+    owner = await store.create_session()
+    other = await store.create_session()
+    # A compact, all-decimal UUID distinguishes a retained string identity from a JSON number.
+    uid = "12345678901234567890123456789012"
+    async with pg_factory() as session, session.begin():
+        session.add(
+            Run(
+                id=UUID(uid),
+                session_id=UUID(owner.id),
+                workflow_name="bridge_chat",
+                source="bridge",
+                sigil_name="magus",
+                queue_name="runs",
+            )
+        )
+    legacy = {"role": "agent", "run_id": uid, "content": "latest", "fragments": ["genui.legacy"]}
+    async with pg_factory() as session, session.begin():
+        row = await session.get(Session, UUID(owner.id))
+        foreign = await session.get(Session, UUID(other.id))
+        assert row is not None
+        assert foreign is not None
+        row.meta = {
+            "turns": [
+                {"role": "agent", "run_id": uid, "content": "earlier"},
+                {"unsupported_legacy_entry": True},
+                legacy,
+                {"role": "user", "run_id": uid, "content": "different role"},
+                {"role": "agent", "run_id": "different-run", "content": "different run"},
+                {"role": "agent", "run_id": int(uid), "content": "different JSON type"},
+                {"role": ["agent"], "run_id": [uid], "content": "nested fields"},
+            ]
+        }
+        foreign.meta = {"turns": [{**legacy, "content": "different session"}]}
+        row.message_history = [{"stored_only_in_history": "unused" * 1000}]
+
+    turn = await store.settled_turn_for_run(uid)
+    assert turn is not None
+    assert (turn.run_id, turn.content) == (uid, "latest")
+    assert turn.fragments == ({"kind": "genui.legacy", "schema_version": 0, "props": {}, "actions": []},)
+
+    for malformed in ({}, {"turns": None}, {"turns": {"legacy": True}}):
+        async with pg_factory() as session, session.begin():
+            row = await session.get(Session, UUID(owner.id))
+            assert row is not None
+            row.meta = malformed
+        assert await store.settled_turn_for_run(uid) is None

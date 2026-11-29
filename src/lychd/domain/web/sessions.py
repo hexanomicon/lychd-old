@@ -120,22 +120,7 @@ class BridgeSessionStore:
 
     async def add_turn(self, session_id: str, turn: BridgeTurn) -> None:
         """Append a visible turn, indexing its Run for O(1) lookup."""
-        session = self._sessions.get(session_id)
-        if session is not None:
-            existing = next(
-                (
-                    item
-                    for item in session.turns
-                    if turn.run_id is not None and item.run_id == turn.run_id and item.role == turn.role
-                ),
-                None,
-            )
-            if existing is not None:
-                assert_compatible_turn(existing, turn)
-                return
-            session.turns.append(deepcopy(turn))
-            if turn.run_id:
-                self._run_to_session[turn.run_id] = session_id
+        self._append_turn(session_id, turn, [])
 
     async def settle_agent_turn(
         self,
@@ -145,6 +130,10 @@ class BridgeSessionStore:
         new_messages: list[Any],
     ) -> None:
         """Atomically append the visible reply and its Pydantic AI history suffix."""
+        self._append_turn(session_id, turn, new_messages)
+
+    def _append_turn(self, session_id: str, turn: BridgeTurn, new_messages: list[Any]) -> None:
+        """Admit a Run/role once and detach both values before publishing either."""
         session = self._sessions.get(session_id)
         if session is None:
             return
@@ -159,8 +148,10 @@ class BridgeSessionStore:
         if existing is not None:
             assert_compatible_turn(existing, turn)
             return
-        session.turns.append(deepcopy(turn))
-        session.message_history.extend(deepcopy(new_messages))
+        owned_turn = deepcopy(turn)
+        owned_messages = deepcopy(new_messages)
+        session.turns.append(owned_turn)
+        session.message_history.extend(owned_messages)
         if turn.run_id:
             self._run_to_session[turn.run_id] = session_id
 
@@ -172,12 +163,11 @@ class BridgeSessionStore:
 
     async def settled_turn_for_run(self, run_id: str) -> BridgeTurn | None:
         """Return the newest settled agent turn for a run, or `None`."""
-        session = await self.session_for_run(run_id)
-        if session is None:
-            return None
-        for turn in reversed(session.turns):
-            if turn.run_id == run_id and turn.role == "agent":
-                return turn
+        session_id = self._run_to_session.get(run_id)
+        if session_id is not None:
+            for turn in reversed(self._sessions[session_id].turns):
+                if turn.run_id == run_id and turn.role == "agent":
+                    return deepcopy(turn)
         return None
 
 

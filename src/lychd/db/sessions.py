@@ -7,7 +7,8 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, case, column, func, or_, select, true
+from sqlalchemy.dialects.postgresql import JSONB
 
 from lychd.db.models import Run, Session
 from lychd.domain.web.sessions import SESSION_PAGE_SIZE, SessionRecord, SessionSummaryRecord, assert_compatible_turn
@@ -154,20 +155,7 @@ class DbBridgeSessionStore:
 
     async def add_turn(self, session_id: str, turn: BridgeTurn) -> None:
         """Append one settled turn under a transaction-scoped row lock."""
-        sid = UUID(session_id)
-        async with self._session_factory() as session, session.begin():
-            row = await session.scalar(select(Session).where(Session.id == sid).with_for_update())
-            if row is None:
-                return
-            meta: dict[str, Any] = dict(row.meta or {})
-            raw = meta.get("turns", [])
-            turns: list[Any] = list(cast("list[Any]", raw)) if isinstance(raw, list) else []
-            existing = _owned_turn_payload(turns, turn)
-            if existing is not None:
-                assert_compatible_turn(_turn_from_json(existing), turn)
-                return
-            turns.append(_turn_to_json(turn))
-            row.meta = {**meta, "turns": turns}
+        await self._append_turn(session_id, turn, [])
 
     async def settle_agent_turn(
         self,
@@ -177,6 +165,10 @@ class DbBridgeSessionStore:
         new_messages: list[Any],
     ) -> None:
         """Commit the visible reply and completed model-history suffix together."""
+        await self._append_turn(session_id, turn, new_messages)
+
+    async def _append_turn(self, session_id: str, turn: BridgeTurn, new_messages: list[Any]) -> None:
+        """Use one locked admission decision for the visible turn and optional history suffix."""
         sid = UUID(session_id)
         async with self._session_factory() as session, session.begin():
             row = await session.scalar(select(Session).where(Session.id == sid).with_for_update())
@@ -191,7 +183,8 @@ class DbBridgeSessionStore:
                 return
             turns.append(_turn_to_json(turn))
             row.meta = {**meta, "turns": turns}
-            row.message_history = [*(row.message_history or []), *new_messages]
+            if new_messages:
+                row.message_history = [*(row.message_history or []), *new_messages]
 
     async def session_for_run(self, run_id: str) -> SessionRecord | None:
         """Resolve the session that owns a Run through its authoritative foreign key."""
@@ -200,15 +193,33 @@ class DbBridgeSessionStore:
         except ValueError:
             return None
         async with self._session_factory() as session:
-            session_id = await session.scalar(select(Run.session_id).where(Run.id == row_id))
-        return await self.get_session(str(session_id)) if session_id is not None else None
+            row = await session.scalar(select(Session).join(Run, Run.session_id == Session.id).where(Run.id == row_id))
+            return self._record(row) if row is not None else None
 
     async def settled_turn_for_run(self, run_id: str) -> BridgeTurn | None:
-        """Return the newest settled agent turn for a Run, or ``None``."""
-        session = await self.session_for_run(run_id)
-        if session is None:
+        """Read only the newest matching agent turn from the session bound to this Run."""
+        try:
+            row_id = UUID(run_id)
+        except ValueError:
             return None
-        for turn in reversed(session.turns):
-            if turn.run_id == run_id and turn.role == "agent":
-                return turn
-        return None
+        raw = Session.meta["turns"]
+        # Older rows can lack the array or contain an explicit JSON null.
+        turns = (
+            func.jsonb_array_elements(case((func.jsonb_typeof(raw) == "array", raw), else_=None))
+            .table_valued(column("turn", JSONB), with_ordinality="position")
+            .render_derived()
+            .lateral()
+        )
+        turn = turns.c.turn
+        statement = (
+            select(turn)
+            .select_from(Run)
+            .join(Session, Session.id == Run.session_id)
+            .join(turns, true())
+            .where(Run.id == row_id, turn.contains({"run_id": run_id, "role": "agent"}))
+            .order_by(turns.c.position.desc())
+            .limit(1)
+        )
+        async with self._session_factory() as session:
+            data = await session.scalar(statement)
+            return _turn_from_json(data) if data is not None else None
