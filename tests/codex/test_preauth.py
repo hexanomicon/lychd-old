@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from unittest.mock import patch
 
 import pytest
 
@@ -151,6 +152,24 @@ async def test_preauth_auto_grants() -> None:
     view = await ledger.get(decision.consent_id)
     assert view is not None
     assert view.args == {"capability_key": CENSORED_VALUE, "opaque": CENSORED_VALUE}
+
+
+@pytest.mark.asyncio
+async def test_preauth_verdict_expires_at_boundary_and_preserves_grant_record() -> None:
+    expiry = datetime(2030, 1, 1, tzinfo=UTC)
+    ledger = InMemoryConsentLedger(preauths=[_preauth(expires_at=expiry, max_uses=1)])
+    with patch("lychd.domain.codex.ledger.datetime") as clock:
+        clock.now.return_value = expiry - timedelta(microseconds=1)
+        decision = await ledger.park(
+            run_id="r1", tool_name="request_coven_swap", tool_call_id="c1", call_ids=("c1",), args={}, sigil=_sigil()
+        )
+        assert decision.status == "granted"
+        assert await ledger.verdict(decision.consent_id) is True
+        clock.now.return_value = expiry
+        assert await ledger.verdict(decision.consent_id) is False
+        view = await ledger.get(decision.consent_id)
+        assert view is not None
+        assert view.status == "granted"
 
 
 @pytest.mark.asyncio

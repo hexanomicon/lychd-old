@@ -126,6 +126,7 @@ class _ConsentRow:
     decided_by: str | None = None
     decided_at: datetime | None = None
     preauth_slug: str | None = None
+    preauth_expires_at: datetime | None = None
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     native_review_required: bool = False
     native_binding: NativeConsentBinding | None = None
@@ -184,19 +185,22 @@ class InMemoryConsentLedger:
             decided_by="codex:preauth" if preauth is not None else None,
             decided_at=datetime.now(UTC) if preauth is not None else None,
             preauth_slug=preauth.slug if preauth is not None else None,
+            preauth_expires_at=preauth.expires_at if preauth is not None else None,
         )
         self._rows[consent_id] = row
         status: Any = row.status
         return ConsentDecision(status=status, consent_id=consent_id, preauth_slug=row.preauth_slug)
 
     async def verdict(self, consent_id: str) -> bool | None:
-        """Tri-state verdict for a consent (unknown → None)."""
+        """Return the effective verdict, checking the matched policy expiry at read time."""
         row = self._rows.get(consent_id)
         if row is None or (row.status != "pending" and (not row.decided_by or row.decided_at is None)):
             return None
         view = self._view(row)
         if view.native_review_required and view.native_binding is None:
             return None
+        if row.preauth_expires_at is not None and row.preauth_expires_at <= datetime.now(UTC):
+            return False
         return _verdict_of(row.status)
 
     def _view(self, row: _ConsentRow) -> ConsentView:
