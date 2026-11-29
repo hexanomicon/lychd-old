@@ -47,6 +47,25 @@ def verify(pg_bin: Path, cluster: Path, expected_id: str) -> None:
     subprocess.run([_executable(pg_bin, "pg_verifybackup"), cluster], check=True)  # noqa: S603
 
 
+def _publish_receipt(output: Path, source_id: str) -> None:
+    """Publish a complete receipt exclusively inside the fresh capture directory."""
+    target = output / "verified.json"
+    with tempfile.NamedTemporaryFile(mode="w", encoding="ascii", dir=output, delete=False) as receipt:
+        staged = Path(receipt.name)
+        try:
+            json.dump({"postgres_major": 18, "system_identifier": source_id}, receipt)
+            receipt.flush()
+            os.fsync(receipt.fileno())
+            receipt.close()
+            if os.name == "nt":
+                staged.rename(target)  # Windows rename refuses an existing destination.
+            else:
+                target.hardlink_to(staged)
+        finally:
+            receipt.close()
+            staged.unlink(missing_ok=True)
+
+
 def capture(pg_bin: Path, source: Path, destination: Path, *, port: int, user: str, passfile: Path) -> Path:
     """Write into a fresh private directory and mark it verified only after physical checks."""
     source = source.resolve(strict=True)
@@ -126,8 +145,7 @@ def capture(pg_bin: Path, source: Path, destination: Path, *, port: int, user: s
         check=True,
     )
     verify(pg_bin, cluster, source_id)
-    with (output / "verified.json").open("x", encoding="ascii") as receipt:
-        json.dump({"postgres_major": 18, "system_identifier": source_id}, receipt)
+    _publish_receipt(output, source_id)
     return output
 
 

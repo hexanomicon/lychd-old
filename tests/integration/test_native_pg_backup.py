@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import secrets
 import socket
@@ -47,6 +48,8 @@ def test_recovered_cluster_retains_only_the_captured_commit(tmp_path: Path, monk
     subprocess.run([*command, "-D", source, "-o", options, "start"], check=True)  # noqa: S603
     try:
         with psycopg.connect(database) as connection:
+            identity = connection.execute("SELECT system_identifier::text FROM pg_control_system()").fetchone()
+            assert identity is not None
             connection.execute("CREATE TABLE proof(value text)")
             connection.execute("INSERT INTO proof VALUES ('captured')")
         with pytest.raises(ValueError, match="outside"):
@@ -58,7 +61,10 @@ def test_recovered_cluster_retains_only_the_captured_commit(tmp_path: Path, monk
     finally:
         subprocess.run([pg_ctl, "-w", "-D", source, "-m", "fast", "stop"], check=True)  # noqa: S603
     recovered = output / "cluster"
-    assert (output / "verified.json").is_file()
+    assert json.loads((output / "verified.json").read_text(encoding="ascii")) == {
+        "postgres_major": 18,
+        "system_identifier": identity[0],
+    }
     with pytest.raises(ValueError, match="does not belong"):
         verify(pg_bin, recovered, "0")
     subprocess.run([*command, "-D", recovered, "-o", options, "start"], check=True)  # noqa: S603
