@@ -296,6 +296,32 @@ async def test_terminal_nonce_replay_and_local_cancel_remain_distinct(
     assert observation["cancellation_observation"]["foreign_status"] == "completed"
 
 
+async def test_cancelled_task_retains_first_peer_terminal_after_older_poll_settles(
+    factory: async_sessionmaker[AsyncSession],
+) -> None:
+    rig = await seed(factory)
+    submit, poll, cancel = uuid4(), uuid4(), uuid4()
+    working = {**received(), "foreign_status": "TASK_STATE_WORKING", "result": None}
+    await rig.store.claim(rig.task_id, submit, claim(), limits())
+    await rig.store.settle(rig.task_id, submit, working)
+    await rig.store.claim(rig.task_id, poll, claim("GetTask"), limits())
+    await rig.store.close_task(rig.task_id, peer_id=rig.peer_id)
+    await rig.store.claim(rig.task_id, cancel, claim("CancelTask"), limits())
+    terminal = {**received(terminal=True), "foreign_status": "TASK_STATE_CANCELED", "response_digest": "a" * 64}
+    await rig.store.settle(rig.task_id, cancel, terminal)
+    late = {**working, "response_nonce": uuid4().hex, "response_digest": "b" * 64}
+    snapshot = await rig.store.settle(rig.task_id, poll, late)
+    assert snapshot["local_status"] == "cancelled"
+    assert snapshot["result"] is None
+    assert snapshot["foreign_status"] == terminal["foreign_status"]
+    assert snapshot["settlement"] == terminal
+    assert snapshot["cancellation_observation"]["response_nonce"] == terminal["response_nonce"]
+    async with factory() as session:
+        transmission = await session.get(IntercomTransmission, poll)
+        assert transmission is not None
+        assert transmission.settlement == late
+
+
 async def test_current_callback_runs_after_real_waited_peer_lock_before_adoption(
     factory: async_sessionmaker[AsyncSession],
 ) -> None:
