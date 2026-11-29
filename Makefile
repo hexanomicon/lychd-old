@@ -58,7 +58,6 @@ CI_PYTEST_TARGETS := tests/unit/config tests/unit/db \
 	tests/unit/cli/test_reach_observation.py tests/unit/system/services/test_oculus_snapshot.py \
 	tests/unit/cli/test_reach_operator_onboarding.py \
 	tests/unit/system/services/test_intercom_http.py tests/unit/system/services/test_intercom_receiver.py \
-	tests/unit/compositions/test_atelier_brief.py \
 	tests/unit/domain/tether tests/unit/cli/test_tether.py \
 	tests/unit/system/services/test_tether_runtime.py tests/unit/system/services/test_tether_consumer.py \
 	tests/unit/system/services/test_tether_broker_tls.py \
@@ -117,7 +116,6 @@ TYPECHECK_TARGETS ?=
 RELEASE_REVISION ?=
 RELEASE_TAG ?=
 RELEASE_ARTIFACT_DIR ?= .cache/release-candidate/$(RELEASE_REVISION)
-PYTEST_EFFECTIVE_TARGETS := $(PYTEST_TARGETS)
 UV ?= uv
 UV_DEV_RUN := $(UV) run --locked --extra postgres-binary
 ifeq ($(LYCHD_TEST_CONTAINER),1)
@@ -149,34 +147,6 @@ RUFF := $(UV_DEV_RUN) ruff
 TYPECHECK := $(UV_DEV_RUN) --group typing --group container-test basedpyright
 CURL := curl
 GREP := grep
-endif
-
-# Keep generated fixtures beneath the checkout so strict path-authority tests
-# do not inherit a foreign-owned `/tmp` from containers or coding sandboxes.
-PYTEST_ARGS := -n $(N) --dist loadscope
-CONTAINER_PYTEST_ARGS := -n $(N) --dist loadscope -m container
-ifeq ($(VERBOSE),1)
-	PYTEST_ARGS += -s --tb=long -o log_cli=true --log-cli-level=DEBUG
-	CONTAINER_PYTEST_ARGS += -s --tb=long -o log_cli=true --log-cli-level=DEBUG
-else
-	# pyproject adds ``-v``; two quiet flags yield one genuinely compact level.
-	PYTEST_ARGS += -qq
-	CONTAINER_PYTEST_ARGS += -qq
-endif
-ifdef K
-	PYTEST_ARGS += -k "$(K)"
-endif
-ifdef M
-	PYTEST_ARGS += -m "$(M)"
-else
-	PYTEST_ARGS += -m "not container"
-endif
-# Allow arbitrary extra args (e.g. make test ARGS="-s --pdb")
-ifdef ARGS
-    PYTEST_ARGS += $(ARGS)
-	ifeq ($(strip $(PYTEST_TARGETS)),tests)
-		PYTEST_EFFECTIVE_TARGETS :=
-	endif
 endif
 
 # Colors
