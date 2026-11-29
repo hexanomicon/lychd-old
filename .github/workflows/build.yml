@@ -19,6 +19,7 @@ jobs:
     env:
       UV_CACHE_DIR: .cache/uv
       UV_LOCKED: "1"
+      LYCHD_TEST_RESOURCE_LIMITS: "1"
       RELEASE_REVISION: ${{ github.sha }}
       RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
       RELEASE_ARTIFACT_DIR: dist

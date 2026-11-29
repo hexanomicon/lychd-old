@@ -26,6 +26,7 @@ jobs:
     timeout-minutes: 20
     env:
       LYCHD_TEST_ENGINE: docker
+      LYCHD_TEST_RESOURCE_LIMITS: "1"
       LYCHD_TEST_PYTHON: ${{ matrix.python-version }}
       PYTEST_BASETEMP: .cache/pytest/core-${{ github.run_id }}-${{ github.run_attempt }}
     steps:

@@ -38,6 +38,11 @@ case "$engine" in
     podman|docker) ;;
     *) fail 'LYCHD_TEST_ENGINE must be podman or docker.' ;;
 esac
+resource_limits=${LYCHD_TEST_RESOURCE_LIMITS-1}
+case "$resource_limits" in
+    0|1) ;;
+    *) fail 'LYCHD_TEST_RESOURCE_LIMITS must be 0 or 1.' ;;
+esac
 command -v "$engine" >/dev/null || fail "OCI check engine unavailable: $engine (no host fallback)."
 command -v timeout >/dev/null || fail 'Core checks require the host timeout supervisor.'
 python_version=${LYCHD_TEST_PYTHON:-3.15.0}
@@ -111,12 +116,14 @@ image="localhost/lychd-checks:python-${python_version}"
 build=("$engine" build --file "$context/Containerfile.tests"
     --build-arg "PYTHON_VERSION=$python_version" --tag "$image" --iidfile "$context/image.id")
 if [[ "$engine" == podman ]]; then
-    build+=(--ignorefile "$context/.containerignore.build"
-        --memory 4g --cpu-period 100000 --cpu-quota 200000)
-elif [[ ${DOCKER_BUILDKIT:-1} == 0 ]]; then
-    build+=(--memory 4g --cpu-period 100000 --cpu-quota 200000)
-else
-    build+=(--resource memory=4g --resource cpu-period=100000 --resource cpu-quota=200000)
+    build+=(--ignorefile "$context/.containerignore.build")
+fi
+if [[ "$resource_limits" == 1 ]]; then
+    if [[ "$engine" == docker && ${DOCKER_BUILDKIT:-1} != 0 ]]; then
+        build+=(--resource memory=4g --resource cpu-period=100000 --resource cpu-quota=200000)
+    else
+        build+=(--memory 4g --cpu-period 100000 --cpu-quota 200000)
+    fi
 fi
 supervise "${build[@]}" "$context"
 image_id=$(< "$context/image.id")
@@ -142,8 +149,11 @@ if [[ "$engine" == podman ]]; then
     check_tmpfs+=,notmpcopyup
 fi
 common_run=("$engine" run --cidfile "$cidfile" --label io.lychd.repository-check=1
-    --memory 4g --cpus 2 --pids-limit 512 --cap-drop=ALL
+    --pids-limit 512 --cap-drop=ALL
     --security-opt=no-new-privileges --tmpfs "$check_tmpfs")
+if [[ "$resource_limits" == 1 ]]; then
+    common_run+=(--memory 4g --cpus 2)
+fi
 run=("${common_run[@]}" --network=none)
 if [[ " $* " == *' developer-fixture '* ]]; then
     [[ $# == 1 ]] || fail 'developer-fixture must run as its own explicit invocation.'
