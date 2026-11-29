@@ -46,11 +46,19 @@ def test_output_needs_exact_picture_and_correct_audio_duration() -> None:
     cut.verify([picture(), voice], 2, voiced=True)
     with pytest.raises(ValueError, match="layout"):
         cut.verify([picture(), voice], 2, voiced=False)
-    with pytest.raises(ValueError, match="picture"):
-        cut.verify([picture(59), voice], 2, voiced=True)
     voice["duration_ts"] = 48000
     with pytest.raises(ValueError, match="narration"):
         cut.verify([picture(), voice], 2, voiced=True)
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [{"duration_ts": 59}, {"nb_read_frames": "59"}, {"avg_frame_rate": "30000/1001"}],
+    ids=["duration", "decoded-frame-count", "frame-rate"],
+)
+def test_picture_measurements_are_checked_independently(metadata: cut.Stream) -> None:
+    with pytest.raises(ValueError, match="picture"):
+        cut.verify([picture() | metadata], 2, voiced=False)
 
 
 def test_unconfirmed_directory_sync_preserves_published_bytes(

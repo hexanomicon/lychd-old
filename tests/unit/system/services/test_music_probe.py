@@ -448,3 +448,37 @@ def test_group_observer_refuses_missing_proc_observation(probe_path: Path, monke
     monkeypatch.setattr(music_probe, "_PROC_ROOT", probe_path / "unavailable")
     with pytest.raises(music_probe.MusicProbeError, match="could not be observed"):
         music_probe._group_has_live_processes(456, time.monotonic() + 1.0)
+
+
+@pytest.mark.parametrize(
+    ("tag", "bits", "valid", "subtype", "accepted"),
+    [
+        (1, 24, 24, 1, True),
+        (1, 20, 20, 1, False),
+        (3, 32, 32, 3, False),
+        (65534, 24, 24, 1, True),
+        (65534, 24, 20, 1, False),
+        (65534, 32, 32, 3, False),
+    ],
+)
+def test_declared_pcm_precision(tag: int, bits: int, valid: int, subtype: int, *, accepted: bool) -> None:
+    width = (bits + 7) // 8
+    fmt = struct.pack("<HHIIHH", tag, 1, 8000, 8000 * width, width, bits)
+    if tag == 65534:
+        fmt += struct.pack("<HHII", 22, valid, 0, subtype) + bytes.fromhex("00001000800000aa00389b71")
+    chunks = b"WAVEJUNK" + struct.pack("<I", 1) + b"x\0fmt " + struct.pack("<I", len(fmt)) + fmt
+    chunks += b"data" + struct.pack("<I", width) + bytes(width + width % 2)
+    wav = b"RIFF" + struct.pack("<I", len(chunks)) + chunks
+    if accepted:
+        assert music_probe._pcm_info(wav) == (8000, 1, width, 1, bytes(width))
+    else:
+        with pytest.raises(music_probe.MusicProbeError):
+            music_probe._pcm_info(wav)
+
+
+def test_multiple_wav_format_chunks_are_ambiguous() -> None:
+    fmt = struct.pack("<HHIIHH", 1, 1, 8000, 16000, 2, 16)
+    chunk = b"fmt " + struct.pack("<I", len(fmt)) + fmt
+    body = b"WAVE" + chunk + chunk + b"data" + struct.pack("<I", 2) + bytes(2)
+    with pytest.raises(music_probe.MusicProbeError):
+        music_probe._pcm_info(b"RIFF" + struct.pack("<I", len(body)) + body)

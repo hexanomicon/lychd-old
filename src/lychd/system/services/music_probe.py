@@ -51,6 +51,10 @@ _PROCESS_SETTLEMENT_POLL_SECONDS = 0.001
 _PROC_ROOT = Path("/proc")
 MAX_LOG_BYTES = 65536
 MAX_REQUEST_BYTES = 2 * 1024 * 1024
+_WAVE_FORMAT = struct.Struct("<H12xH")
+_WAVE_EXTENSIBLE = 0xFFFE
+_WAVE_EXTENSION = struct.Struct("<HH4x16s")
+_PCM_SUBTYPE = bytes.fromhex("0100000000001000800000aa00389b71")
 PCM_WIDTH = 2
 PCM24_WIDTH = 3
 STEREO_CHANNELS = 2
@@ -165,8 +169,43 @@ def _read_file(path: Path, limit: int) -> bytes:
         raise MusicProbeError(msg) from error
 
 
+def _integer_pcm_format(data: bytes) -> bool:
+    """Validate precision and encoding omitted from wave's public parameters."""
+    fmt = memoryview(b"")
+    offset = 12
+    end = min(len(data), 8 + int.from_bytes(data[4:8], "little"))
+    while offset + 8 <= end:
+        chunk, size = struct.unpack_from("<4sI", data, offset)
+        offset += 8
+        if chunk == b"data":
+            break
+        if offset + size > end:
+            return False
+        if chunk == b"fmt ":
+            if fmt or size < _WAVE_FORMAT.size:
+                return False
+            fmt = memoryview(data)[offset : offset + size]
+        offset += size + (size & 1)
+    if not fmt:
+        return False
+    tag, bits = _WAVE_FORMAT.unpack_from(fmt)
+    if bits not in (16, 24, 32):
+        return False
+    if tag == _WAVE_EXTENSIBLE and len(fmt) >= _WAVE_FORMAT.size + _WAVE_EXTENSION.size:
+        extension_size, valid_bits, subtype = _WAVE_EXTENSION.unpack_from(fmt, _WAVE_FORMAT.size)
+        # cbSize counts bytes after the two-byte size field itself.
+        return (
+            _WAVE_EXTENSION.size - 2 <= extension_size <= len(fmt) - _WAVE_FORMAT.size - 2
+            and valid_bits == bits
+            and subtype == _PCM_SUBTYPE
+        )
+    return tag == 1
+
+
 def _pcm_info(data: bytes) -> tuple[int, int, int, int, bytes]:
     """Inspect the complete data chunk, including any incomplete final frame."""
+    if not _integer_pcm_format(data):
+        _refuse("Only full-precision 16, 24, or 32-bit integer PCM WAV is admitted.")
     try:
         with wave.open(io.BytesIO(data), "rb") as stream:
             rate, channels, width, frames = (
