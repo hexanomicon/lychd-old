@@ -2029,3 +2029,60 @@ async def test_workflow_binder_receives_persisted_common_services_once() -> None
     assert result["status"] == "done"
     assert len(seen) == 1
     assert seen[0].sigil_provider().name == "magus"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("attempted", [RunStatus.DONE, RunStatus.FAILED])
+async def test_worker_returns_winning_terminal_status(monkeypatch: pytest.MonkeyPatch, attempted: RunStatus) -> None:
+    model = TestModel(custom_output_args={"answer": "bound", "fragments": []}, call_tools=[])
+    substrate, ledger, sessions = _substrate(dispatcher=FakeDispatcher(model=model))
+    run_id = "settlement-race"
+    await _seed_run(ledger, sessions, run_id)
+    channel = substrate.bus.open(run_id)
+    if attempted is RunStatus.FAILED:
+        ledger._require(run_id).pattern_manifest["implementation_revision"] = "missing"
+
+    async def lose_to_cancel(run_id: str, **_kwargs: Any) -> bool:
+        await ledger.set_status(run_id, RunStatus.CANCELLING)
+        await ledger.set_status(run_id, RunStatus.CANCELLED)
+        return False
+
+    method = "try_settle_claim" if attempted is RunStatus.DONE else "try_fail_claimed"
+    monkeypatch.setattr(ledger, method, lose_to_cancel)
+    result = await perform_run({"run_substrate": substrate}, run_id=run_id)
+
+    assert result == {"status": "cancelled", "run_id": run_id}
+    assert not any(event.kind is RunEventKind.DONE for event in channel._replay)
+    await substrate.bus.wait_persisted(run_id)
+
+
+@pytest.mark.asyncio
+async def test_completion_losing_to_terminal_successor_preserves_resources(monkeypatch: pytest.MonkeyPatch) -> None:
+    model = TestModel(custom_output_args={"answer": "bound", "fragments": []}, call_tools=[])
+    substrate, ledger, sessions = _substrate(dispatcher=FakeDispatcher(model=model))
+    run_id = "terminal-successor"
+    await _seed_run(ledger, sessions, run_id)
+    channel = substrate.bus.open(run_id)
+    settle = ledger.try_settle_claim
+    successor_context = object()
+
+    async def settle_successor(run_id: str, *, enqueue_seq: int, status: RunStatus, error: str | None = None) -> bool:
+        await ledger.park_consent(run_id, "consent")
+        successor_seq = await ledger.try_admit_consent(
+            run_id, consent_id="consent", evidence=_consent_evidence(run_id, "consent")
+        )
+        assert successor_seq == enqueue_seq + 1
+        assert (await ledger.try_claim_run(run_id, enqueue_seq=successor_seq)).acknowledged
+        assert await settle(run_id, enqueue_seq=successor_seq, status=RunStatus.DONE)
+        await substrate.stasis_store.replace(run_id, [])
+        substrate.context._cache[run_id] = successor_context
+        return await settle(run_id, enqueue_seq=enqueue_seq, status=status, error=error)
+
+    monkeypatch.setattr(ledger, "try_settle_claim", settle_successor)
+    result = await perform_run({"run_substrate": substrate}, run_id=run_id)
+
+    assert result == {"status": "skipped", "run_id": run_id}
+    assert await substrate.stasis_store.exists(run_id)
+    assert substrate.context._cache[run_id] is successor_context
+    assert not any(event.kind is RunEventKind.DONE for event in channel._replay)
+    await substrate.bus.wait_persisted(run_id)

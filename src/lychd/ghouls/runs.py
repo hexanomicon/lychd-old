@@ -384,8 +384,8 @@ async def _perform_run(  # noqa: C901, PLR0911, PLR0912, PLR0915 - honest fresh/
     persistence: PhylacteryProtocol | None = None
     terminal_owned = False
 
-    async def settle_terminal(status: RunStatus, *, error: str | None = None) -> None:
-        """Commit terminal truth despite cancellation and preserve emit ownership."""
+    async def settle_terminal(status: RunStatus, *, error: str | None = None) -> str:
+        """Report the durable outcome while retaining event ownership only for our own commit."""
         nonlocal terminal_owned
         if status is RunStatus.FAILED and substrate.effects is not None:
             substrate.effects.fence_claim(run_id, claim_enqueue_seq, "worker_failed")
@@ -413,6 +413,13 @@ async def _perform_run(  # noqa: C901, PLR0911, PLR0912, PLR0915 - honest fresh/
             # finally cannot mistake our terminal row for somebody else's event.
             terminal_owned = await complete_under_cancellation(settle_task)
             raise
+
+        if terminal_owned:
+            return status.value
+        current = await ledger.get(run_id)
+        if current is None or current.enqueue_seq != claim_enqueue_seq:
+            return "skipped"
+        return current.status.value
 
     async def settle_interruption(error: str) -> bool:
         """Clean terminal resources or settle this interruption, reporting new ownership."""
@@ -463,17 +470,17 @@ async def _perform_run(  # noqa: C901, PLR0911, PLR0912, PLR0915 - honest fresh/
             snapshot=run.pattern_manifest,
         )
         if workflow is None:
-            await settle_terminal(
+            outcome = await settle_terminal(
                 RunStatus.FAILED,
                 error=(f"pinned Pattern unavailable: {pinned_key or run.workflow_name}@{pinned_revision or 'unknown'}"),
             )
-            return {"status": "failed", "run_id": run_id}
+            return {"status": outcome, "run_id": run_id}
 
         if resume and not await substrate.stasis_store.exists(run.run_id):
             # Honest failure: never a silent re-run of a run whose checkpoint is gone.
             # F2: settle inside the try so the finally emits the terminal + closes the channel.
-            await settle_terminal(RunStatus.FAILED, error="stasis lost")
-            return {"status": "failed", "run_id": run_id}
+            outcome = await settle_terminal(RunStatus.FAILED, error="stasis lost")
+            return {"status": outcome, "run_id": run_id}
 
         persistence = _phylactery_for(run, workflow, substrate)
 
@@ -559,12 +566,13 @@ async def _perform_run(  # noqa: C901, PLR0911, PLR0912, PLR0915 - honest fresh/
             return await _commit_delegate_park(substrate, ledger, emitter, run_id, result)
         if isinstance(result, PeerTaskParked):
             return await _commit_peer_park(substrate, ledger, emitter, run_id, result)
-        await settle_terminal(RunStatus.DONE)
-        await _cleanup_claim_resources(
-            substrate,
-            run,
-            persistence=persistence,
-        )
+        outcome = await settle_terminal(RunStatus.DONE)
+        if outcome != "skipped":
+            await _cleanup_claim_resources(
+                substrate,
+                run,
+                persistence=persistence,
+            )
     except Exception as exc:
         logger.exception("perform_run_failed", run_id=run_id, workflow=run.workflow_name)
         if await settle_interruption(str(exc)):
@@ -578,7 +586,7 @@ async def _perform_run(  # noqa: C901, PLR0911, PLR0912, PLR0915 - honest fresh/
         await settle_interruption("run worker cancelled")
         raise
     else:
-        return {"status": "done", "run_id": run_id}
+        return {"status": outcome, "run_id": run_id}
     finally:
         # The never-hang guarantee, one place: emit the single terminal DONE from the
         # AUTHORITATIVE row status (cancel may have won the race), then close the
