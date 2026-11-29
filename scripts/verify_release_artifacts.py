@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import re
 import shutil
 import subprocess
@@ -65,18 +66,17 @@ def _metadata_value(payload: bytes, field: str, label: str) -> str:
     return value
 
 
-def _git_paths(root: Path, *arguments: str) -> list[str]:
+def _git_paths(root: Path, command: str, *arguments: str) -> list[str]:
     git = shutil.which("git")
     if git is None:
         message = "git is required to constrain release-generated files"
         raise ReleaseArtifactError(message)
     result = subprocess.run(  # noqa: S603
-        [git, "-C", str(root), *arguments],
+        [git, "-C", str(root), command, "-z", *arguments],
         check=True,
         capture_output=True,
-        text=True,
     )
-    return [line for line in result.stdout.splitlines() if line]
+    return [os.fsdecode(path) for path in result.stdout.split(b"\0") if path]
 
 
 def _verify_generated_delta(root: Path) -> None:
@@ -236,6 +236,18 @@ def _verify_sdist(sdist: Path, revision: str, version: str, source_root: Path) -
             message = f"sdist expected one root directory, found {sorted(roots)}"
             raise ReleaseArtifactError(message)
         root = roots.pop()
+        tracked = set(_git_paths(source_root, "ls-files", "--", "clients/web"))
+        packaged = {
+            member.name.removeprefix(f"{root}/")
+            for member in archive.getmembers()
+            if member.name.startswith(f"{root}/clients/web/") and not member.isdir()
+        }
+        if missing := tracked - packaged:
+            message = f"sdist is missing tracked frontend file: {min(missing)}"
+            raise ReleaseArtifactError(message)
+        if unexpected := packaged - tracked:
+            message = f"sdist contains untracked frontend file: {min(unexpected)}"
+            raise ReleaseArtifactError(message)
         for relative in (
             ".containerignore",
             "Containerfile",

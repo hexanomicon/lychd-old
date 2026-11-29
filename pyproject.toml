@@ -134,6 +134,8 @@ build-backend = "hatchling.build"
 path = "src/lychd/__about__.py"
 
 [tool.hatch.build.targets.sdist]
+# Prune npm workspace links before Hatch visits their tracked source directories.
+skip-excluded-dirs = true
 include = [
     "/.containerignore",
     "/Containerfile",
@@ -154,7 +156,19 @@ exclude = [
     "/.cache",
     "/.coverage",
     "/.jj",
-    "/node_modules",
+    "/clients/web/.svelte-kit",
+    "/clients/web/**/.vite",
+    "/clients/web/**/build",
+    "/clients/web/**/dist",
+    "/clients/web/**/dist-ssr",
+    "/clients/web/**/*.tsbuildinfo",
+    "/clients/web/**/*.log",
+    "/clients/web/**/*-debug.log*",
+    "/clients/web/**/*-error.log*",
+    "/clients/web/**/.env*",
+    "!/clients/web/**/.env.*.example",
+    "!/clients/web/**/.env.testing",
+    "node_modules",
     "/site",
 ]
 

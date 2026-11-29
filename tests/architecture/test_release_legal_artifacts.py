@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
+import tarfile
 import tomllib
 import zipfile
 from pathlib import Path
@@ -9,6 +12,7 @@ from pathlib import Path
 import pytest
 from scripts.verify_release_artifacts import (
     ReleaseArtifactError,
+    _verify_sdist,  # pyright: ignore[reportPrivateUsage]
     _verify_wheel,  # pyright: ignore[reportPrivateUsage]
     verify_release_artifacts,
 )
@@ -201,6 +205,31 @@ def test_release_rejects_extra_archives_selected_for_retention(tmp_path: Path, e
         verify_release_artifacts(ROOT, tmp_path, _SOURCE_REVISION, install_check=False, release_tag="")
 
     assert not (tmp_path / "SHA256SUMS").exists()
+
+
+@pytest.mark.parametrize(
+    ("members", "error"),
+    [
+        (["node_modules/@lychd/altar-openapi/package.json"], "missing tracked frontend file"),
+        (["tools/openapi/package.json", ".env.local"], "contains untracked frontend file"),
+    ],
+)
+def test_sdist_rejects_inexact_frontend_inventory(tmp_path: Path, members: list[str], error: str) -> None:
+    git = shutil.which("git")
+    assert git is not None
+    subprocess.run([git, "init", "--quiet", str(tmp_path)], check=True)  # noqa: S603
+    manifest = tmp_path / "clients" / "web" / "tools" / "openapi" / "package.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text("{}", encoding="utf-8")
+    subprocess.run([git, "-C", str(tmp_path), "add", "clients/web"], check=True)  # noqa: S603
+
+    sdist = tmp_path / f"lychd-{__version__}.tar.gz"
+    with tarfile.open(sdist, "w:gz") as archive:
+        for relative in members:
+            archive.addfile(tarfile.TarInfo(f"lychd-{__version__}/clients/web/{relative}"))
+
+    with pytest.raises(ReleaseArtifactError, match=error):
+        _verify_sdist(sdist, _SOURCE_REVISION, __version__, tmp_path)
 
 
 @pytest.fixture
