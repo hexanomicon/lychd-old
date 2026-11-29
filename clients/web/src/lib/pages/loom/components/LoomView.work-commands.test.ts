@@ -55,10 +55,12 @@ const projection: LoomProjection = {
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((accept) => {
+  let reject!: (reason: Error) => void;
+  const promise = new Promise<T>((accept, decline) => {
+    reject = decline;
     resolve = accept;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 }
 
 beforeEach(() => {
@@ -215,6 +217,31 @@ it("clears registrations during reload and ignores a late response after unmount
   component.unmount();
   await act(() => pending.resolve({ ...score, revision: "2" }));
   expect(registry.capture()).toBeNull();
+});
+
+it.each(["resolves", "rejects"])("retains the newer inspector and command target when an earlier revision %s last", async (outcome) => {
+  const earlier = deferred<LoomProjection>();
+  const latest = { ...score, revision: "2", title: "Bridge chat v2", entry_node: "compose" };
+  vi.mocked(getLoomPatternRevision).mockReturnValueOnce(earlier.promise).mockResolvedValueOnce(latest);
+  const { registry, component } = mountCommands();
+  await waitFor(() => expect(getLoomPatternRevision).toHaveBeenCalledWith("bridge_chat", "1"));
+  await component.rerender({ patternId: "bridge_chat", revision: "2" });
+  await screen.findByRole("heading", { name: latest.title });
+  const target = registry.capture();
+  expect(target?.id).toBe(JSON.stringify(["bridge_chat", "2"]));
+
+  await act(() => {
+    if (outcome === "resolves") earlier.resolve(score);
+    else earlier.reject(new Error("Earlier revision unavailable"));
+  });
+
+  expect(screen.getByRole("heading", { name: latest.title })).toBeTruthy();
+  const inspector = screen.getByRole("complementary", { name: "Selected station" });
+  expect(within(inspector).getByRole("heading", { name: "Compose reply" })).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(registry.capture()).toEqual(target);
+  expect(goto).not.toHaveBeenCalled();
+  component.unmount();
 });
 
 it("leaves a newer surface registered when an older Loom unmounts", async () => {
