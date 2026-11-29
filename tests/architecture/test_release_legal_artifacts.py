@@ -7,7 +7,11 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from scripts.verify_release_artifacts import ReleaseArtifactError, _verify_wheel  # pyright: ignore[reportPrivateUsage]
+from scripts.verify_release_artifacts import (
+    ReleaseArtifactError,
+    _verify_wheel,  # pyright: ignore[reportPrivateUsage]
+    verify_release_artifacts,
+)
 
 from lychd.__about__ import __version__
 
@@ -185,6 +189,18 @@ def test_release_candidate_has_immutable_source_and_real_archive_gates() -> None
     assert "SHA256SUMS" in artifact_gate
     assert "src/lychd/public/" in artifact_gate
     assert "release tag" in artifact_gate
+
+
+@pytest.mark.parametrize("extra", ["other-1.0-py3-none-any.whl", "other-1.0.tar.gz"])
+def test_release_rejects_extra_archives_selected_for_retention(tmp_path: Path, extra: str) -> None:
+    (tmp_path / f"lychd-{__version__}-py3-none-any.whl").touch()
+    (tmp_path / f"lychd-{__version__}.tar.gz").touch()
+    (tmp_path / extra).touch()
+
+    with pytest.raises(ReleaseArtifactError, match=r"expected exactly one .*found 2"):
+        verify_release_artifacts(ROOT, tmp_path, _SOURCE_REVISION, install_check=False, release_tag="")
+
+    assert not (tmp_path / "SHA256SUMS").exists()
 
 
 @pytest.fixture

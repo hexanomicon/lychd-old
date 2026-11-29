@@ -320,7 +320,7 @@ def verify_release_artifacts(
     install_check: bool,
     release_tag: str,
 ) -> None:
-    """Inspect real archives and optionally exercise the wheel in a clean environment."""
+    """Verify the sole wheel and sdist selected for retention and optionally test the installed wheel."""
     normalized = revision.strip().lower()
     if REVISION_PATTERN.fullmatch(normalized) is None:
         message = "source revision must be one full lowercase Git object id"
@@ -329,8 +329,8 @@ def verify_release_artifacts(
         message = f"artifact directory does not exist: {dist_directory}"
         raise ReleaseArtifactError(message)
 
-    wheel = _only(dist_directory, "lychd-*.whl")
-    sdist = _only(dist_directory, "lychd-*.tar.gz")
+    wheel = _only(dist_directory, "*.whl")
+    sdist = _only(dist_directory, "*.tar.gz")
     version = _distribution_version(root)
     if release_tag and release_tag != f"v{version}":
         message = f"release tag {release_tag} does not match project version v{version}"
