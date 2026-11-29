@@ -109,12 +109,16 @@ you choose to send it.
 
 | What you see | What to do |
 | --- | --- |
-| Admission is uncertain | Use **Retry original offering** to resend the exact original text and request identity. The same request returns the canonical Run. A subsequent refusal alone cannot settle the earlier uncertainty. |
+| Admission is uncertain | Use **Retry original offering** to resend the original text with its request identity. Bridge returns the recorded Run when it can confirm the offering. If Bridge asks you to check the existing session (HTTP 503), open the conversation and keep the original request for any retry. |
 | The offering was definitely refused | Restore or dismiss the refused text. Bridge keeps any newer draft separately. |
 | The session read failed | Choose **Retry read**. This reloads the current focus and preserves the draft and unresolved offering. |
 | The Run is waiting for a decision | Read the target, scope and consequences on the inline consent card, then choose one of its supported decisions. The decision covers that exact pending request. |
 | The activity stream slows or stays open | Read the durable Run status. A spinner or open stream can outlast the work. A new offering becomes available when the ledger records a terminal state. |
 | The session refresh fails after cancellation | The former consent actions and count stay cleared until the session can be read authoritatively. |
+
+An older session can contain conflicting records for one request. Bridge also checks that the
+conversation contains the user turn before confirming an offering. A later refusal leaves an
+earlier uncertain offering unresolved. [How Bridge recovers an admission](../../adr/06-persistence.md#delivery-and-recovery-identities)
 
 **Conversations awaiting consent** in the shell lists sessions with pending requests. Choose
 a marked conversation to inspect its cards. The chooser reports any requests for which it

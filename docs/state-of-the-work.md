@@ -1549,7 +1549,9 @@ outside this evidence; existing installations require migration `0009` before us
 **Proved now:** Bridge supports typed sessions, one-nonterminal-Run session admission, consent,
 inspection, semantic SSE, closed GenUI descriptors, durable request identity, authoritative
 snapshot recovery, lifecycle fencing, and bounded reconstruction against server-owned Run and
-Pattern identities. Exact retries reuse the canonical Run; distinct overlapping turns are refused.
+Pattern identities. A confirmed retry returns the original Run. Conflicting historical request
+identities or an unconfirmed user turn leave the offering unresolved. Bridge refuses a distinct
+offering while a Run is active.
 The turn status and Run menu expose supplied status, the exact Run and eligible cancellation.
 Older retained replies can lack Run metadata. Status and actions remain bound to the matching Run. Dispatcher grant ids
 rebind the Environment snapshot before inference and after consent re-entry. History governors
