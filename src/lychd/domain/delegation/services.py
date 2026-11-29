@@ -335,7 +335,7 @@ class DelegatedAgentCoordinator:
                 )
                 raise
             except Exception as exc:
-                failure_settlement = asyncio.create_task(
+                await complete_under_cancellation(
                     self._store.adopt(
                         ref.job_id,
                         DelegatedAgentResult(
@@ -343,13 +343,9 @@ class DelegatedAgentCoordinator:
                             status=DelegatedAgentJobStatus.LOST if start_invoked else DelegatedAgentJobStatus.FAILED,
                             error=bound_result_text(str(exc) or type(exc).__name__, result_field="error"),
                         ),
-                    )
+                    ),
+                    propagate_cancellation=True,
                 )
-                try:
-                    await asyncio.shield(failure_settlement)
-                except asyncio.CancelledError:
-                    await complete_under_cancellation(failure_settlement)
-                    raise
                 raise
             acceptance = asyncio.create_task(self._record_acceptance(ref.job_id))
             try:
@@ -440,18 +436,14 @@ class DelegatedAgentCoordinator:
             if isinstance(runtime, _EffectFreeRuntimeRehydration):
                 await runtime.rehydrate_effect_free(job.request, job.ref)
             await runtime.cancel(job.ref, request=job.request)
-            settlement = asyncio.create_task(
+            _job, changed = await complete_under_cancellation(
                 self._settle_and_retire_projection(
                     self._store.cancel(job_id),
                     runtime=runtime,
                     job=job.ref,
-                )
+                ),
+                propagate_cancellation=True,
             )
-            try:
-                _job, changed = await asyncio.shield(settlement)
-            except asyncio.CancelledError:
-                await complete_under_cancellation(settlement)
-                raise
             return changed
 
     async def events(self, job_id: str, *, after_seq: int = -1) -> tuple[DelegatedAgentEvent, ...]:
@@ -499,12 +491,7 @@ class DelegatedAgentCoordinator:
     async def _retire_projection(runtime: DelegatedAgentRuntime | None, job: DelegatedAgentJobRef) -> None:
         """Finish acknowledged projection cleanup before propagating cancellation."""
         if isinstance(runtime, _EffectFreeRuntimeRetirement):
-            retirement = asyncio.create_task(runtime.retire_effect_free(job))
-            try:
-                await asyncio.shield(retirement)
-            except asyncio.CancelledError:
-                await complete_under_cancellation(retirement)
-                raise
+            await complete_under_cancellation(runtime.retire_effect_free(job), propagate_cancellation=True)
 
     @asynccontextmanager
     async def _locked(self, key: str) -> AsyncGenerator[None]:

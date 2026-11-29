@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import secrets
 import shutil
@@ -10,12 +11,16 @@ from typing import TYPE_CHECKING, Literal
 from uuid import uuid4
 
 import pytest
+from litestar import Litestar
 from pydantic import ValidationError
 
 from lychd.config.settings.presence import PresencePair, PresenceSettings
+from lychd.domain.intercom.presence import PresenceIntent
+from lychd.interface.web.lifespan import _colleague_presence_lifespan  # pyright: ignore[reportPrivateUsage]
 from lychd.system.services.colleague_presence import ColleaguePresence
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from tests.web.conftest import AsgiClient
@@ -145,3 +150,91 @@ def test_pair_refuses_shared_keys_unsafe_placement_and_permissions(tmp_path: Pat
     a.key_file.chmod(0o644)
     with pytest.raises(ValueError, match="owner-only"), ColleaguePresence.open(PresenceSettings(pairs=(a,))):
         pytest.fail("Public key file accepted")
+
+
+@pytest.mark.asyncio
+async def test_stop_drains_observation_through_repeated_cancellation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    observing = asyncio.Event()
+    release = asyncio.Event()
+
+    async def run_observation(operation: Callable[[], None]) -> None:
+        observing.set()
+        await release.wait()
+        operation()
+
+    with ColleaguePresence.open(_settings(tmp_path, "a", "Bob", secrets.token_hex(32))) as presence:
+        monkeypatch.setattr(asyncio, "to_thread", run_observation)
+        maintenance = asyncio.create_task(presence.maintain())
+        await observing.wait()
+        stopping = asyncio.create_task(presence.stop())
+        try:
+            for _ in range(3):
+                maintenance.cancel()
+                await asyncio.sleep(0)
+                await asyncio.sleep(0)
+                assert not maintenance.done()
+                assert not stopping.done()
+        finally:
+            release.set()
+            await asyncio.gather(maintenance, stopping, return_exceptions=True)
+        assert maintenance.cancelled()
+        assert stopping.result() is None
+
+
+@pytest.mark.asyncio
+async def test_cancelled_lifespan_drains_admitted_choice_before_closing_descriptors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = Litestar()
+    settings = _settings(tmp_path, "a", "Bob", secrets.token_hex(32))
+    stopping = asyncio.Event()
+    observing = asyncio.Event()
+    release = asyncio.Event()
+    original_stop = ColleaguePresence.stop
+
+    async def stop(presence: ColleaguePresence) -> None:
+        stopping.set()
+        await original_stop(presence)
+
+    first_read = asyncio.Event()
+
+    async def observe_or_pause(operation: Callable[[], None]) -> None:
+        if first_read.is_set():
+            observing.set()
+            await release.wait()
+        operation()
+        first_read.set()
+
+    monkeypatch.setattr(ColleaguePresence, "stop", stop)
+    monkeypatch.setattr(asyncio, "to_thread", observe_or_pause)
+    exit_lifespan = asyncio.Event()
+    published = asyncio.Event()
+
+    async def lifespan() -> None:
+        async with _colleague_presence_lifespan(app, settings):
+            published.set()
+            await exit_lifespan.wait()
+
+    owner = asyncio.create_task(lifespan())
+    await published.wait()
+    await first_read.wait()
+    presence: ColleaguePresence = app.state.colleague_presence
+    intent = PresenceIntent(audience_id=presence.board().audience_id, availability="ready")
+    request = asyncio.create_task(presence.choose(intent, permitted=lambda: True))
+    await observing.wait()
+    exit_lifespan.set()
+    await stopping.wait()
+    try:
+        for _ in range(3):
+            owner.cancel("shutdown")
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
+            assert not owner.done()
+    finally:
+        release.set()
+        await asyncio.gather(request, owner, return_exceptions=True)
+    assert request.result().sharing == "hidden"
+    with pytest.raises(asyncio.CancelledError, match="shutdown"):
+        owner.result()

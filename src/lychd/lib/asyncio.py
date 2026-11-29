@@ -8,11 +8,12 @@ from collections.abc import Awaitable
 __all__ = ["complete_under_cancellation"]
 
 
-async def complete_under_cancellation[T](operation: Awaitable[T]) -> T:
+async def complete_under_cancellation[T](operation: Awaitable[T], *, propagate_cancellation: bool = False) -> T:
     """Finish despite repeated caller cancellation without adding diagnostic callbacks.
 
     The operation's own outcome propagates after completion. Existing callbacks
-    installed by callers remain owned by those callers.
+    installed by callers remain owned by those callers. With propagate_cancellation,
+    a successful operation re-raises the first cancellation received by its waiter.
     """
     task = asyncio.ensure_future(operation)
     if not task.done() and task.get_loop() is not asyncio.get_running_loop():
@@ -22,5 +23,7 @@ async def complete_under_cancellation[T](operation: Awaitable[T]) -> T:
         try:
             await asyncio.wait((task,))
         except asyncio.CancelledError:
-            continue
+            if propagate_cancellation:
+                await complete_under_cancellation(task)
+                raise
     return task.result()

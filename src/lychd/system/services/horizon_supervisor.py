@@ -335,11 +335,7 @@ class HorizonSupervisor:
 
         publishing = asyncio.create_task(finite_record(), name="horizon-behavior-evidence")
         try:
-            try:
-                await asyncio.shield(publishing)
-            except asyncio.CancelledError:
-                await complete_under_cancellation(publishing)
-                raise
+            await complete_under_cancellation(publishing, propagate_cancellation=True)
         except asyncio.CancelledError:
             raise
         except BaseException:
@@ -449,9 +445,4 @@ class HorizonSupervisor:
                     await self._settle(self._run_id)
                     self._run_id = None
 
-        finishing = asyncio.create_task(finish())
-        try:
-            await asyncio.shield(finishing)
-        except asyncio.CancelledError:
-            await complete_under_cancellation(finishing)
-            raise
+        await complete_under_cancellation(finish(), propagate_cancellation=True)

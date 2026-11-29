@@ -17,6 +17,7 @@ from uuid import uuid4
 from cryptography.fernet import Fernet, InvalidToken
 
 from lychd.domain.intercom.presence import Availability, ColleagueObservation, PresenceBoard, PresenceIntent
+from lychd.lib.asyncio import complete_under_cancellation
 from lychd.system.path_policy import physically_contains
 
 if TYPE_CHECKING:
@@ -278,12 +279,7 @@ class ColleaguePresence:
 
     async def _tick(self) -> None:
         # Settle reads before the pinned directory descriptors can be retired.
-        worker = asyncio.create_task(asyncio.to_thread(self._observe))
-        try:
-            await asyncio.shield(worker)
-        except asyncio.CancelledError:
-            await worker
-            raise
+        await complete_under_cancellation(asyncio.to_thread(self._observe), propagate_cancellation=True)
         choice = self._sharing()
         for pair in self._pairs:
             if self._stopped.is_set() or self._permitted is None or not self._permitted():
@@ -315,6 +311,9 @@ class ColleaguePresence:
     async def stop(self) -> None:
         """Fence future work and drain every already admitted file operation."""
         self.fence()
+        await complete_under_cancellation(self._drain(), propagate_cancellation=True)
+
+    async def _drain(self) -> None:
         async with self._lock:
             self._choice = "hidden"
             self._until = 0

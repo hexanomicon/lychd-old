@@ -28,10 +28,11 @@ async def no_loop_exceptions() -> AsyncGenerator[None, None]:  # noqa: UP043 - P
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("propagate_cancellation", [False, True])
 @pytest.mark.parametrize("kind", ["task", "future"])
 @pytest.mark.parametrize("outcome", ["success", "error", "cancel"])
 async def test_repeated_caller_cancellation_preserves_operation_outcome(
-    kind: Literal["task", "future"], outcome: Literal["success", "error", "cancel"]
+    kind: Literal["task", "future"], outcome: Literal["success", "error", "cancel"], *, propagate_cancellation: bool
 ) -> None:
     async with no_loop_exceptions():
         completion: asyncio.Future[object] = asyncio.get_running_loop().create_future()
@@ -49,7 +50,7 @@ async def test_repeated_caller_cancellation_preserves_operation_outcome(
                 raise
 
         inner: asyncio.Future[object] = asyncio.create_task(operation()) if kind == "task" else completion
-        outer = asyncio.create_task(complete_under_cancellation(inner))
+        outer = asyncio.create_task(complete_under_cancellation(inner, propagate_cancellation=propagate_cancellation))
         await asyncio.sleep(0)
         for index in range(3):
             assert outer.cancel(f"caller cancellation {index}")
@@ -70,10 +71,17 @@ async def test_repeated_caller_cancellation_preserves_operation_outcome(
                 await outer
             assert raised.value is error
             assert inner.exception() is error
+            if propagate_cancellation:
+                assert isinstance(error.__context__, asyncio.CancelledError)
+                assert error.__context__.args == ("caller cancellation 0",)
         elif outcome == "cancel":
             with pytest.raises(asyncio.CancelledError, match="operation cancellation"):
                 await outer
             assert inner.cancelled()
+        elif propagate_cancellation:
+            with pytest.raises(asyncio.CancelledError, match="caller cancellation 0"):
+                await outer
+            assert inner.result() is value
         else:
             assert await outer is value
             assert inner.result() is value
@@ -83,9 +91,10 @@ async def test_repeated_caller_cancellation_preserves_operation_outcome(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("outcome", ["success", "error", "cancel"])
+@pytest.mark.parametrize("propagate_cancellation", [False, True])
 @pytest.mark.parametrize("foreign_loop", [False, True])
 async def test_completed_future_propagates_without_suspending(
-    outcome: Literal["success", "error", "cancel"], *, foreign_loop: bool
+    outcome: Literal["success", "error", "cancel"], *, foreign_loop: bool, propagate_cancellation: bool
 ) -> None:
     async with no_loop_exceptions():
         loop = asyncio.new_event_loop() if foreign_loop else asyncio.get_running_loop()
@@ -103,13 +112,13 @@ async def test_completed_future_propagates_without_suspending(
         try:
             if outcome == "error":
                 with pytest.raises(RuntimeError) as raised:
-                    await complete_under_cancellation(inner)
+                    await complete_under_cancellation(inner, propagate_cancellation=propagate_cancellation)
                 assert raised.value is error
             elif outcome == "cancel":
                 with pytest.raises(asyncio.CancelledError, match="completed cancellation"):
-                    await complete_under_cancellation(inner)
+                    await complete_under_cancellation(inner, propagate_cancellation=propagate_cancellation)
             else:
-                assert await complete_under_cancellation(inner) is value
+                assert await complete_under_cancellation(inner, propagate_cancellation=propagate_cancellation) is value
             assert yielded == []
         finally:
             if foreign_loop:

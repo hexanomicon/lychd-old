@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 from contextlib import AsyncExitStack, asynccontextmanager
 from typing import TYPE_CHECKING, Never
 
@@ -98,13 +97,8 @@ class Dispatcher:
                 )
             yield grant
         finally:
-            closing = asyncio.create_task(resources.aclose())
             try:
-                try:
-                    await asyncio.shield(closing)
-                except asyncio.CancelledError:
-                    await complete_under_cancellation(closing)
-                    raise
+                await complete_under_cancellation(resources.aclose(), propagate_cancellation=True)
             finally:
                 if acquired:
                     self._leases.release(grant.lease.grant_id)
@@ -149,13 +143,8 @@ class Dispatcher:
                 )
             yield grant
         finally:
-            closing = asyncio.create_task(resources.aclose())
             try:
-                try:
-                    await asyncio.shield(closing)
-                except asyncio.CancelledError:
-                    await complete_under_cancellation(closing)
-                    raise
+                await complete_under_cancellation(resources.aclose(), propagate_cancellation=True)
             finally:
                 if acquired:
                     self._leases.release(grant.lease.grant_id)
