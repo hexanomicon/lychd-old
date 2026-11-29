@@ -28,6 +28,8 @@ CI_PYTEST_TARGETS := tests/unit/config tests/unit/db \
 	tests/architecture/test_core_check_entrypoints.py tests/architecture/test_container_only_receipt.py \
 	tests/unit/test_app.py tests/unit/cli/test_cli.py \
 	tests/unit/system/operator tests/unit/cli/test_operator.py \
+	tests/unit/system/desktop/test_stop.py tests/unit/system/test_pg_backup.py \
+	tests/unit/system/services/test_music_probe.py tests/integration/test_horizon_supervisor.py \
 	tests/unit/cli/test_deletion_retirement.py \
 	tests/unit/system/services/test_binding_preflight.py \
 	tests/unit/system/services/test_init_binding_sites.py tests/unit/system/services/test_bind_compilation.py \
