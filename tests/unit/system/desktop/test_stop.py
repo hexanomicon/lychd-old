@@ -26,6 +26,8 @@ if TYPE_CHECKING:
 def test_stop_refuses_unverified_database(
     directory: str, error: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    postgres_root = tmp_path / "postgres"
+    monkeypatch.setattr(desktop, "PATH_POSTGRES_ROOT_DIR", postgres_root)
     dedicated = tmp_path / "dedicated"
     dedicated.mkdir()
     (tmp_path / "other").mkdir()
@@ -43,6 +45,7 @@ def test_stop_refuses_unverified_database(
 
     assert result.exit_code == 1
     assert error in result.output
+    assert (postgres_root / ".desktop-management.lock").is_file()
     queries = [call("SHOW data_directory")]
     if directory == "dedicated":
         queries.append(
