@@ -1,2 +1,0 @@
--r requirements-controller.txt
-ruff==0.16.6

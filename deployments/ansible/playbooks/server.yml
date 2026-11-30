@@ -1,5 +1,0 @@
----
-# OS installation and optional admin-policy remediation precede this entry point.
-# Bootstrap a missing pinned CLI under source authority, then use native classification.
-- name: Deploy one headless Tumbleweed LychD instance
-  ansible.builtin.import_playbook: deploy.yml

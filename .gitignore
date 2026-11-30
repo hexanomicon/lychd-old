@@ -1,114 +1,12 @@
-# --- LychD / Agent Shadows ---
-.agents/*
-!.agents/scopes/
-!.agents/scopes/**
-!.agents/workflows/
-!.agents/workflows/**
-
-.jj/
-.jjconfig.toml
-
-# Guard only: private business/pilot material belongs outside the checkout.
-# If accidentally produced here, keep it untracked while relocating it.
-output/
-
-
-# --- Java / Gradle ---
-.gradle/
-
-# --- Web UI / Frontend ---
-node_modules/
-.svelte-kit/
-dist/
-dist-ssr/
-# Built files from the web UI
-src/lychd/domain/web/public/
-src/lychd/domain/web/public/hot/
-src/lychd/domain/web/static/
-public/hot/
-public/bundle/
-.vite/
-tsconfig.tsbuildinfo
-*.local
-
-# --- Python / Environment ---
+.venv/
 __pycache__/
 *.py[cod]
-*$py.class
-.venv/
-env/
-venv/
-ENV/
-*.bak/
-.Python
 *.egg-info/
-.eggs/
-*.egg
-build/
-develop-eggs/
-sdist/
-wheels/
-pip-wheel-metadata/
-.pdm-python
-pdm-pythn
-
-# --- Database / State ---
-*.duckdb
-*.sqlite3
-*.sqlite3-journal
-
-# --- Logs ---
-logs/
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-# --- Configuration / Secrets ---
-.env*
-!.env.*.example
-!.env.testing
-media/
-!media/.gitkeep
-
-# --- Testing / Quality ---
-.coverage
-.coverage.*
 .cache/
-/runs/test-tmp/
-/runs/uv_cache/
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
-.hypothesis/
-.pyre/
-.tox/
-.nox/
-htmlcov/
-nosetests.xml
-coverage.xml
-*.cover
-*.py,cover
-
-# --- Documentation ---
+/build/
+/dist/
 /site/
-docs/_build/
-
-# --- System / OS ---
-.DS_Store
-Thumbs.db
-tmp/
-temp/
-
-# --- Misc ---
-requirements.txt
-.python-version
-__pypackages__/
-.ipynb_checkpoints/
-.installed.cfg
-MANIFEST
-*.so
-*.manifest
-*.spec
+.env
+.env.*
+*.log
+.agents/

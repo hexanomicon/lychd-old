@@ -4,7 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        See the [contribution guide](https://github.com/hexanomicon/lychd/blob/main/CONTRIBUTING.md) and [public contribution roadmap](https://github.com/hexanomicon/lychd/issues/52).
+        See the [contribution guide](https://github.com/hexanomicon/lychd/blob/main/CONTRIBUTING.md).
         Issues are public. Do not include credentials, private data or sensitive vulnerability details.
   - type: textarea
     id: behavior

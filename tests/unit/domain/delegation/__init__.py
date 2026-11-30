@@ -1,1 +1,0 @@
-"""Delegated-agent domain tests."""
