@@ -17,7 +17,7 @@
     "verify": "npm run generate:api && npm run check && npm run test && npm run build"
   },
   "dependencies": {
-    "@xyflow/svelte": "1.7.1",
+    "@xyflow/svelte": "2.0.3",
     "openapi-fetch": "0.17.0",
     "zod": "4.6.7"
   },
