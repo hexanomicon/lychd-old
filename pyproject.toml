@@ -87,7 +87,7 @@ test = [
   "pytest-sugar",
   "respx",
   "selectolax",
-  "httpx>=0.28.1",
+  "httpx>=0.29.0",
   "pytest-httpx2==1.0.0",
 ]
 container-test = [
