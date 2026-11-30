@@ -89,9 +89,9 @@ with source provenance, rights, quarantine, local verification, and maintenance 
 
 ### [Atelier](../compositions/atelier/index.md) { #atelier }
 
-The Composition for directing and judging visual creation. It owns the commission and creative
-direction, image and visual effects, motion judgment, and acceptance of visual packages. Prism
-supplies the technical contracts beneath those creative decisions.
+The Composition for directing visual work and finishing video. It owns the visual commission,
+image and visual effects, motion and accepted visual packages. For a video master, it also
+owns the timeline, picture sound, mix and final render. Prism supplies the visual tools.
 
 ### [Atlas](../divination/altar/atlas.md) { #atlas }
 
@@ -148,9 +148,9 @@ source-linked working material; explicit continuation returns it to the live Bri
 
 ### [Broadcast](../compositions/broadcast/index.md) { #broadcast }
 
-The Composition that carries editorial work into release and correction. It owns canonical
-source words and claims, sound tied to picture, and the final timeline, render, and mux. Upstream
-media applications keep their own judgments and records when Broadcast uses their work.
+The Composition that owns canonical source words, claims and editorial release. For a video,
+it reviews the exact Atelier master for an audience and chooses the distribution package,
+destination and corrections. Reach carries out authorized external channel effects.
 
 ## C
 
@@ -358,6 +358,11 @@ A Run pause that commits a mandatory Graph checkpoint and exits its current work
 new exact queue claim may resume it in the same living Vessel; Reanimation governs recovery when
 the process has died.
 
+### [Dubber](../compositions/atelier/dubbing.md#dubber) { #dubber }
+
+A reusable tool that prepares candidate replacement dialogue, timing evidence and findings.
+Atelier uses it to dub a finished video and reviews the result against the source.
+
 ## E
 
 ### [Echo](../sepulcher/aspects/echo.md) { #echo }
@@ -535,11 +540,10 @@ The vLLM Soulstone discipline for continuous-batched, VRAM-strict parallel servi
 The operator workspace in the Crypt at `~/.local/share/lychd/lab` by default; it is mounted
 read-write only when explicitly admitted.
 
-### [Language Edition](../compositions/language-edition/index.md) { #language-edition }
+### [language version](../compositions/atelier/dubbing.md) { #language-version }
 
-The Composition for making a timed language version of a locked master. It owns source alignment,
-translation and adaptation judgment, spoken casting and performance, captions, dialogue conform,
-and packaging the language track within that master's constraints.
+An Atelier deliverable with dialogue, narration or captions aligned to an exact video source.
+Atelier owns adaptation, casting, timing, performance and acceptance of the edition.
 
 ### [lease drain](https://github.com/hexanomicon/lychd/tree/main/src/lychd/domain/orchestration/) { #lease-drain }
 

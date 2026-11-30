@@ -5,11 +5,25 @@ icon: material/text-box-outline
 
 # :material-text-box-outline: Brief
 
-Before a generator opens, the director must be able to say what the image is for and what would make it fit. The brief freezes that starting point, so an appealing candidate cannot quietly redefine the commission.
+The brief records the director's starting material, the result they want to accept, and how
+they will judge it. It gives production and review the same starting point.
 
 ## Admit the commission
 
-Start with purpose and audience, then name the target profile, budget, requested visual roles, and acceptance criteria. Each image, model, texture, animation, or sequence needs concrete spatial, temporal, and format constraints. Where the director has not decided, leave a question for review rather than accepting a provider default.
+Start with purpose and audience. Name the [requested finish](index.md#start-a-commission), target
+profile, budget, roles, and acceptance criteria. Give each requested image, model, texture,
+animation, or sequence the spatial, temporal, and format constraints that apply. Where the
+director has yet to decide, leave a question for review.
+
+Record the role of each input in this commission. A still can guide the style or appear in the
+cut. A video can provide a shot or serve as the locked picture for a
+[language edition](dubbing.md#contract). An earlier Atelier result enters later work through its
+exact accepted revision, with admission for the new use.
+
+For a video master, name the cut's audience and duration, frame and audio timebase, aspect,
+channel layout, accessibility and delivery profile. State who may review the storyboard and
+final render. Record whether the requested finish is local acceptance or also includes a
+separately authorized private return. A public release needs a destination decision from Broadcast.
 
 The references need an equally clear boundary. Admit a finite set by snapshot and digest, retaining classification, permitted purpose, retention, and known provenance. A URL helps locate the material but cannot freeze it; possessing a copy cannot grant its use. Before dependent production, resolve the likeness, consent, disclosure, and use boundaries for recognizable people, protected marks, confidential material, and disputed origin.
 

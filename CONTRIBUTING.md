@@ -170,8 +170,11 @@ credentials or release authority.
 Core verification requires a working OCI engine: rootless Podman by default, or explicitly
 `LYCHD_TEST_ENGINE=docker`. The wrapper builds an allowlisted source image and runs its exact ID
 without mounting the checkout or HOME. Missing engines/build failures stop the check; there is
-no host fallback. Docker needs Buildx with `--resource` support (checked with 0.36.1) or an
-explicitly selected classic builder; Podman uses native build limits.
+no host fallback. Local builds and check containers inherit the host's CPU and memory limits by
+default. CI sets `LYCHD_TEST_RESOURCE_LIMITS=1` to cap builds and checks at two CPUs and 4 GiB of
+RAM. Use the same option locally to reproduce that budget. In capped mode, rootless Podman needs
+CPU and memory delegation. Docker needs Buildx with `--resource` support (checked with 0.36.1) or
+an explicitly selected classic builder.
 
 Install host CLI or frontend tooling only when needed:
 

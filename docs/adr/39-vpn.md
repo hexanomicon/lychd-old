@@ -175,6 +175,34 @@ addressing, or a separately accepted rendezvous mechanism. Carrier NAT, blocked 
 endpoints, roaming, endpoint metadata, and traffic analysis remain concerns. Relay and NAT
 traversal require separate trust decisions; recovery cannot introduce them invisibly.
 
+### Configuration exchange and peer relays {#configuration-exchange-and-peer-relays}
+
+A future profile could use replaceable stores for configuration exchange and independently
+operated peers for live forwarding. A new installation needs an initial contact from its
+configuration or invitation. Multiple initial contacts and copies of the same configuration
+allow it to proceed while any suitable contact and copy remain reachable.
+
+For an invitation or route update, the sender can sign the configuration. If it contains private
+data, the sender encrypts the signed file for the intended recipient before upload. A temporary
+upload service can hold that file while the recipient is offline. A proxy that terminates HTTPS
+can see request metadata and the uploaded file, which remains encrypted until the recipient opens
+it locally. Before staging the import, the recipient verifies the signer against a trusted key and
+checks freshness and intended audience. Private keys remain with their owners. Local route
+admission and [Ward](38-iam.md) application authorization still apply after retrieval.
+
+For a live connection, A and B can each dial a reachable peer R from their existing contacts.
+B keeps an outbound connection open so that R can forward A's traffic to B even when B cannot
+accept incoming connections. An accepted relay profile would name the permitted source, destination
+and service. A and B would authenticate each other and keep the forwarded payload encrypted across
+the whole path. If the two transport connections terminate at R, that protection belongs inside
+those connections. R still sees forwarding metadata and can interrupt delivery.
+
+An accepted profile could let an initiator choose another explicitly admitted relay for the same
+destination and service after loss of reachability. Each attempt would require current route and
+relay permissions and successful destination authentication. The
+[current Tether profile](../state-of-the-work.md#vpn-tether) closes a failed attachment selection
+and requires separate admission for another path.
+
 ## Delivery and consequences
 
 [State of Work](../state-of-the-work.md#vpn-tether) owns maturity, executable evidence and remaining

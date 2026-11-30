@@ -30,6 +30,34 @@ No Node Agent receives Master Postgres, queues, filesystem, Phoenix, container c
 keys, Master Sigil, or other Soul-level service. Its residue only deduplicates messages, fences
 reservations/effects, replays results, and reconciles recovery.
 
+## Legion tiers
+
+Both tiers enroll as Node Agents under the same owned-node profile. The enrolled tier bounds
+which requests the node can admit and which results it can return.
+
+| Tier | Admitted work | Result |
+| --- | --- | --- |
+| **Reactor-backed Legionnaire** | Converge a preprovisioned capability to the requested readiness state within local policy. The Node Agent admits the request and calls the [host-local Reactor](10-privilege.md#the-physical-transaction) through the local transition boundary. | Observed readiness, refusal, or transition settlement. |
+| **Compute Legionnaire** | Admit a bounded capability invocation, reserve local resources, and execute it against an exact preprovisioned model or runtime. The Master owns the Run and routing. | Typed result or non-completion, with the execution and reservation receipts. |
+
+The Node Agent terminates the owned-node network channel and retains local admission, fencing,
+and refusal in both tiers. The Reactor consumes only host-local transition intents. A Compute
+Legionnaire may use that same local transition path when the admitted runtime needs preparation.
+
+### Native Liches and dedicated hardware
+
+A native Lich is a sovereign [A2A peer](26-a2a.md#legion-and-necropolis). It admits typed tasks
+under its own policy and may fulfill them using its own Graph and Legion. Its operator may also
+lend a dedicated hardware allocation to a Legion by separately enrolling a Node Agent on that
+host. The Node Agent participates under the receiving Master's owned-node profile for that
+allocation. The peer retains its own principals, policy, memory, Graphs, and settlement.
+
+The peer and Node Agent use separate credentials, channels, and journals. Name the lent devices
+or locally enforced partitions in the enrollment. The Node Agent may advertise and reserve only
+that allocation, and the peer's workloads draw from separate capacity. Reclaiming or reassigning
+lent capacity closes its admission, drains or settles existing reservations, and fences the old
+allocation before reuse.
+
 ## A durable semantic delegation
 
 The first channel should be node-initiated, avoiding a public listener on the node. A mutually
@@ -99,8 +127,15 @@ Qualify placement in this order:
 1. Establish fresh resource evidence, deployment variants and fenced admission on one host.
 2. Exercise disjoint Master and Node assemblies, including negative composition tests.
 3. Qualify credential-backed Ward, then durable Intercom and the node journal.
-4. Exercise partition, replay, cancellation, restore, version skew, artifact handling and two-node GPU behavior.
-5. Project the resulting fleet evidence.
+4. Run one bounded inference job on one Compute Legionnaire. Disconnect after the node records
+   its result and before the Master receives it. Restart the node and reconcile the original
+   attempt over the authenticated channel. Require one execution, replay of the recorded receipt
+   bound to the original attempt and node session, settlement of the Run, and refusal to admit
+   a new effect under a stale fence.
+5. Exercise partition, replay, cancellation, restore, version skew, artifact handling and two-node
+   GPU behavior. For a dual-role host, prove that exhausting the Legion allocation causes a local
+   refusal while the A2A peer can still use its own capacity.
+6. Project the resulting fleet evidence.
 
 Legion grows one cognitive continuity without sharing Soul authority, but deliberately costs node
 identity, journals, fencing, reconciliation, evidence, and proof of native resource intelligence on

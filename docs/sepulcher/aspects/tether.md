@@ -139,6 +139,10 @@ endpoints, roaming, endpoint metadata, and traffic analysis remain. Reachability
 addressing, DNS, or a separately accepted rendezvous or relay. ADR 39 owns transport law;
 [Security](../../adr/09-security.md) and the Ward own the trust boundary.
 
+For the design under consideration when two private peers need to exchange a configuration or
+reach each other through a known peer, see
+[configuration exchange and peer relays](../../adr/39-vpn.md#configuration-exchange-and-peer-relays).
+
 ## Native profile configuration contract
 
 The native `rootless-wireguard-stream-v1` contract separates static topology from current

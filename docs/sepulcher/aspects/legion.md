@@ -29,6 +29,26 @@ crash-safe journal. This gives it its own accountable boundary rather than a cop
 It receives no Master Sigil and shares none of the Master's database, queue, filesystem, or
 infrastructure control plane.
 
+## Choose a Legion tier
+
+Use a **Reactor-backed Legionnaire** when the Master needs a physical outcome such as making an
+already provisioned renderer ready. The Node Agent takes the request, checks the host, and reports
+the observed result. The Reactor stays on that host.
+
+Use a **Compute Legionnaire** when the Master needs a work result such as a bounded inference
+reply. The Node Agent reserves the hardware, runs the declared capability locally, and returns
+the result with its receipt. In both tiers the Master places work and the node can refuse it.
+[ADR 42](../../adr/42-multinode.md#legion-tiers) owns the request and authority boundaries.
+
+## Lend hardware from a native Lich
+
+A native Lich can take an [A2A task](../../adr/26-a2a.md#legion-and-necropolis) as a sovereign peer
+and use its own Legion to finish it. The same host can separately lend hardware to a Legion. For
+example, the operator can keep one GPU for the peer and dedicate the other to an enrolled Node
+Agent with its own credential and journal. Work addressed to the peer follows that Lich's policy.
+Work addressed to the Node Agent can use only the dedicated GPU. Reclaim the GPU after its Legion
+reservations have drained or settled under the [allocation rules](../../adr/42-multinode.md#native-liches-and-dedicated-hardware).
+
 ## Delegation through Intercom
 
 Legion would use a dedicated owned-node profile over [Intercom](../../adr/26-a2a.md). A node-initiated

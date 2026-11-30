@@ -23,8 +23,8 @@ one-shot CLI needs no independently managed lifecycle, keep it in a bounded `Too
 instead.
 
 The music candidate is recorded in [Riffmaw Studio](../../../../../compositions/riffmaw/studio.md);
-speech law and Language Edition's use of exact STT/TTS operations remain in the
-[Audio covenant](../../../../../adr/37-audio.md) and [Language Edition](../../../../../compositions/language-edition/index.md).
+speech law and Atelier's use of exact STT/TTS operations remain in the
+[Audio covenant](../../../../../adr/37-audio.md) and [Atelier](../../../../../compositions/atelier/dubbing.md).
 Audio admission remains separate from the generic Soulstone engine catalog.
 
 See [audio.cpp](https://github.com/0xShug0/audio.cpp) and the owning

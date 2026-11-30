@@ -577,6 +577,50 @@ plan delivery does not establish this visible commitment. Actual platform replie
 and 400,000-byte history bounds and remain fixed across admitted context rounds. This opt-in supplies
 bounded continuation candidates, not general channel surveillance or durable ambient memory.
 
+### Talk to a selected Discord bot
+
+The local `python -m scripts.reach_peer_dialogue` experiment offers one operator-initiated exchange
+in an exact allowlisted Discord text channel with one verified bot member. Start it with a fresh
+`--session-id` UUID, an opening `--topic`, the exact `--channel-id` and `--peer-id`, a private
+`--policy` and `--token-file`, and the same private `--state-dir` on every launch. It uses the
+existing `night-qwen38` Podman model and the static Persona from `--conversation-profile`.
+For this experiment the profile supplies the Persona, local model identity and temperature.
+Discord needs View Channel, Read Message History and Send Messages in the selected channel.
+If Discord withholds message content, the peer must mention this bot in its referenced reply
+for the text to be visible.
+Ordinary Gateway handling still excludes bots and webhooks. Run this experiment separately from
+another Reach edge using the same credential. It has no native Run, research, tools, or new
+permission grants.
+
+The local model first appraises whether it wants to engage and has something to open with.
+Every outbound message mentions only the selected peer. A continuation needs a new, non-webhook
+reply from that peer to the last confirmed message. The model appraises its interest and what
+another turn would contribute. Curiosity and enjoyment can carry a joke or an idea forward.
+When the point has landed, the topic becomes repetitive, or either participant wants to stop,
+silence can end the exchange. This transient appraisal implements a dialogue choice under the
+[Persona orientation boundary](../../adr/32-identity.md#affective-orientation). It supplies no
+evidence of felt experience and is discarded when the exchange ends.
+
+There is a 20-second minimum interval between messages, one send per admitted reply, and a
+90-second wait for a direct response. The number of turns comes from the exchange itself.
+An edited reply, a newer direct reply during appraisal, or an overflowing pre-send inspection
+page retires the prepared turn.
+Ctrl-C ends the local session. One writer leases the private effect journal, a repeated session
+ID cannot send another opener, and an uncertain send stops further writes to that peer until
+operator reconciliation. The effect journal retains transport metadata and digests.
+Check [State of Work](../../state-of-the-work.md#discord-operator-profile) for verification.
+
+Pass `--investigation-draft /absolute/private/new-draft.json` to give the local model a
+second option after a direct peer reply. If a concrete software question attracts its
+interest, it can leave a question and falsifiable criteria for
+[Bridge's Creation intake](../../divination/altar/bridge.md#investigate-public-source)
+and settle the exchange. The draft is written once to the selected private file outside the
+Reach state directory.
+A conversation, model proposal and Discord role carry no authority to admit or execute work.
+The current authenticated local operator supplies the public sources and submits the exact
+investigation in Bridge. For source edits or deployment, follow [Smith](../../adr/16-smith.md)
+and the target's own authority.
+
 ### Check an answer before settlement
 
 Add `"checkback": true` to an adaptive private conversation profile to opt into a finite

@@ -22,6 +22,33 @@ provider.
 aggregators, human coding subscriptions, subscription bridges, and local inference. A provider or
 dashboard appearing there is a candidate classification, not a delivered connector or endorsement.
 
+## Exploratory target: free inference without registration
+
+Use [Smith's Inquiry](../../aspects/weaver/smith.md#reuse-inquiry-at-each-uncertain-boundary) to
+find provider-documented APIs that offer free inference without an account or key and permit the
+intended automated use. The dsh plugin surfaced two leads. As of 2026-11-28, Kilo Gateway
+documents anonymous access to its free model pool under per-IP limits. OpenCode reserves free-tier
+chat for its own client. [dsh-our-free-model][] · [Kilo Gateway authentication][] · [OpenCode Inference API][]
+
+[dsh-our-free-model]: https://github.com/Ebony-Vinyl/dsh-our-free-model/blob/main/README_EN.md
+[Kilo Gateway authentication]: https://kilo.ai/docs/gateway/authentication#anonymous-access
+[OpenCode Inference API]: https://opencode.ai/docs/console/api/inference
+
+Use the [Portal Roads selection receipt](portal-roads.md#selection-receipt) to record the exact
+model and endpoint, permitted use, each recipient's data retention and training terms, and the
+provider's rate and concurrency limits. Stop on a quota refusal until the provider allows requests
+again. Any future [A2A](../../../adr/26-a2a.md#sovereignty-wall) offer would be bounded inference
+from an opted-in peer whose provider explicitly permits it to serve that workload, within the
+applicable quota.
+Current [Portal egress](#egress-is-a-deliberate-boundary) remains closed.
+
+The [Webcrawler Covenant](../../../adr/30-webcrawler.md) governs source acquisition. If the
+inquiry supports an adapter, the typed [Portal Connector](connectors.md) binds the external
+API. [Assimilation](../../../adr/35-assimilation.md) applies when LychD re-expresses a foreign
+mechanism as local code. That is part of LychD's autopoiesis within the Smith lifecycle.
+A proposed change to the body goes to Evolution's
+[Synchronic Syncretizer](../../../adr/18-evolution.md#synchronic-syncretizer) for adoption judgment.
+
 ## Egress Is a Deliberate Boundary
 
 !!! warning "Declaring a Portal names a possible egress path; it does not authorize one"
@@ -133,7 +160,6 @@ Create `"$CODEX_DIR/runes/animator/portals/openai/main.toml"`:
 
 ```toml title="main.toml"
 name = "openai-main"
-description = "Explicit remote chat capability."
 api_key_secret_name = "portal_openai_main"
 probe = false
 
@@ -230,7 +256,6 @@ cannot serve as a Reach provider path, including in the public VPS profile.
 | Field | Default | Meaning |
 | :--- | :--- | :--- |
 | `name` | required | Animator identity and capability-key prefix. |
-| `description` | `""` | Operator note. |
 | `provider_name` | provider leaf | Connector identity. |
 | `base_url` | provider leaf | HTTP(S) endpoint root without credentials, query, fragment, or invalid port. |
 | `api_key_secret_name` | `null` | One option-free Podman secret name, never its value. |
@@ -238,6 +263,6 @@ cannot serve as a Reach provider path, including in the public VPS profile.
 | `generation` | `null` | Portal-wide generation overlay. |
 | `probe` | `false` | Opt in to the unauthenticated `/models` probe. |
 
-Each model requires provider-facing `id`; it may add capability hints and a per-model
-generation overlay. Operator description belongs to the Portal, not each model block. Capability hints default to chat with text admission. Verification
-may downgrade a declaration, never invent one.
+Each model requires a provider-facing `id` and may add capability hints and a per-model
+generation overlay. Capability hints default to chat with text admission. A live probe may
+downgrade a declared capability.

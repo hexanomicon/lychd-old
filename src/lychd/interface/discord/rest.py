@@ -39,6 +39,9 @@ _DIGEST = r"^[a-f0-9]{64}$"
 _MAX_RECORD = 8192
 _MAX_MESSAGE = 2000
 _MAX_MESSAGE_PARTS = 6
+_MAX_PEER_TEXT = 400
+_PEER_PAGE_SIZE = 25
+_REPLY_MESSAGE_TYPE = 19
 _EPHEMERAL = 1 << 6
 SUPPRESS_EMBEDS = 1 << 2
 SUPPRESS_NOTIFICATIONS = 1 << 12
@@ -512,6 +515,11 @@ class DiscordRest:
         self._direct_channels: dict[str, str] = {}
         self._member_roles: frozenset[str] = frozenset()
         self._introduction_channel: str | None = None
+        self._peer: tuple[str, str] | None = None
+        self._peer_session: uuid.UUID | None = None
+        self._peer_anchor: str | None = None
+        self._peer_cursor: str | None = None
+        self._peer_pending: tuple[str, str] | None = None
         self._effects_lock = asyncio.Lock()
         self._owns_client = client is None
         self._client = client or create_async_http_client(
@@ -596,6 +604,186 @@ class DiscordRest:
             code = "message_binding"
             raise DiscordRestError(code)
         return resource
+
+    async def bind_peer(self, channel_id: str, peer_id: str) -> None:
+        """Bind one verified guild text channel and other bot for the local dialogue."""
+        channel_id, peer_id = _id(channel_id), _id(peer_id)
+        binding = channel_id, peer_id
+        if not self._verified or peer_id == self.bot_user_id or self._peer not in {None, binding}:
+            msg = "peer_binding"
+            raise DiscordRestError(msg)
+        status, data = await self._request("GET", f"/channels/{channel_id}")
+        channel = _object(data)
+        if (
+            status != HTTPStatus.OK
+            or channel is None
+            or (channel.get("id"), channel.get("guild_id"), channel.get("type")) != (channel_id, self.guild_id, 0)
+        ):
+            msg = "peer_channel_binding"
+            raise DiscordRestError(msg)
+        status, data = await self._request("GET", f"/guilds/{self.guild_id}/members/{peer_id}")
+        member = _object(data)
+        user = _object(member.get("user")) if member is not None else None
+        if status != HTTPStatus.OK or user is None or user.get("id") != peer_id or user.get("bot") is not True:
+            msg = "peer_member_binding"
+            raise DiscordRestError(msg)
+        if not self._verified or self._peer not in {None, binding}:
+            msg = "peer_binding"
+            raise DiscordRestError(msg)
+        self.bind_channels((channel_id,))
+        self._peer = binding
+
+    async def peer_reply(self, session_id: uuid.UUID) -> str | None:
+        """Admit only one verified direct reply to the latest confirmed outbound message."""
+        if self._peer is None or self._peer_anchor is None or self._peer_session != session_id:
+            msg = "peer_binding"
+            raise DiscordRestError(msg)
+        if self._peer_pending is not None:
+            return self._peer_pending[1]
+        anchor = self._peer_anchor
+        cursor, replies, _ = await self._peer_replies(self._peer, anchor, self._peer_cursor or anchor)
+        if self._peer_anchor != anchor:
+            return None
+        if self._peer_pending is None:
+            self._peer_cursor = cursor
+            self._peer_pending = max(replies, key=lambda reply: int(reply[0]), default=None)
+        return self._peer_pending[1] if self._peer_pending is not None else None
+
+    async def _peer_replies(
+        self, peer: tuple[str, str], anchor: str, after: str
+    ) -> tuple[str, list[tuple[str, str]], bool]:
+        channel_id, peer_id = peer
+        status, data = await self._request(
+            "GET", f"/channels/{channel_id}/messages?after={after}&limit={_PEER_PAGE_SIZE}"
+        )
+        if status != HTTPStatus.OK or not isinstance(data, list):
+            msg = "peer_reply_unavailable"
+            raise DiscordRestError(msg)
+        rows = cast("list[object]", data)
+        replies: list[tuple[str, str]] = []
+        cursor = after
+        for value in rows:
+            message = _object(value)
+            if message is None or message.get("channel_id") != channel_id:
+                continue
+            message_id = _id(message.get("id"))
+            cursor = max(cursor, message_id, key=int)
+            if int(message_id) <= int(after) or message.get("webhook_id") is not None:
+                continue
+            author, reference = _object(message.get("author")), _object(message.get("message_reference"))
+            if (
+                author is None
+                or author.get("id") != peer_id
+                or author.get("bot") is not True
+                or message.get("type") != _REPLY_MESSAGE_TYPE
+                or reference is None
+                or reference.get("type", 0) != 0
+                or reference.get("message_id") != anchor
+                or reference.get("channel_id") != channel_id
+                or reference.get("guild_id", self.guild_id) != self.guild_id
+            ):
+                continue
+            content = message.get("content")
+            if isinstance(content, str):
+                replies.append((message_id, content))
+        return cursor, replies, len(rows) >= _PEER_PAGE_SIZE
+
+    def peer_opened(self, session_id: uuid.UUID) -> bool:
+        """Fence a reused opener or an unresolved attempt before calling the model."""
+        scope = self._peer_scope()
+        return self.journal.lookup(f"{scope}:open:{session_id}") is not None or self.journal.scope_unresolved(scope)
+
+    def _peer_scope(self) -> str:
+        if self._peer is None:
+            msg = "peer_binding"
+            raise DiscordRestError(msg)
+        channel_id, peer_id = self._peer
+        return f"peer:{self.application_id}:{channel_id}:{peer_id}"
+
+    async def send_peer_turn(self, text: str, *, session_id: uuid.UUID) -> EffectResult:
+        """Consume the admitted reply (or one opener) and mention only the bound peer."""
+        if self._peer is None:
+            msg = "peer_binding"
+            raise DiscordRestError(msg)
+        peer = self._peer
+        channel_id, peer_id = peer
+        if (
+            not 1 <= len(text) <= _MAX_PEER_TEXT
+            or not text.isprintable()
+            or re.search(r"[@<>`]|https?://|www\.", text, re.IGNORECASE)
+        ):
+            return EffectResult(status="rejected", code="invalid_peer_text")
+        scope = self._peer_scope()
+        async with self._effect():
+            if self._peer_session not in {None, session_id}:
+                return EffectResult(status="rejected", code="peer_session_binding")
+            anchor, pending = self._peer_anchor, self._peer_pending
+            if anchor is not None and pending is None:
+                return EffectResult(status="rejected", code="peer_reply_required")
+            reply_to = pending[0] if pending is not None else None
+            key = f"{scope}:open:{session_id}" if reply_to is None else f"{scope}:reply:{reply_to}"
+            if self.journal.lookup(key) is not None:
+                return EffectResult(status="rejected", code="peer_already_attempted")
+            if anchor is not None and pending is not None:
+                # A new or edited reply can withdraw the invitation during pacing or generation.
+                observed = await self.get_message(channel_id, pending[0])
+                _, newer, page_full = await self._peer_replies(peer, anchor, self._peer_cursor or anchor)
+                if observed.get("content") != pending[1] or newer or page_full:
+                    return EffectResult(status="rejected", code="peer_reply_changed")
+            body: dict[str, Any] = {
+                "content": f"<@{peer_id}> {text}",
+                "flags": SUPPRESS_EMBEDS,
+                "allowed_mentions": {"parse": [], "users": [peer_id], "replied_user": False},
+                "nonce": _digest(key)[:25],
+                "enforce_nonce": True,
+            }
+            if reply_to is not None:
+                body["message_reference"] = {
+                    "message_id": reply_to,
+                    "channel_id": channel_id,
+                    "guild_id": self.guild_id,
+                    "fail_if_not_exists": True,
+                }
+            result = await self._write(
+                "POST",
+                f"/channels/{channel_id}/messages",
+                body,
+                effect_key=key,
+                scope=scope,
+                target="channel_messages",
+                peer=peer,
+            )
+            if result.status == "succeeded":
+                self._peer_session = session_id
+                self._peer_anchor = result.remote_id
+                self._peer_cursor = result.remote_id
+                self._peer_pending = None
+            return result
+
+    def _peer_delivery_matches(self, peer: tuple[str, str], sent: dict[str, Any], data: object) -> bool:
+        channel_id, peer_id = peer
+        message = _object(data)
+        if message is None or message.get("channel_id") != channel_id or message.get("content") != sent["content"]:
+            return False
+        author = _object(message.get("author"))
+        mentions: object = message.get("mentions")
+        if (
+            author is None
+            or author.get("id") != self.bot_user_id
+            or not isinstance(mentions, list)
+            or [person.get("id") for item in cast("list[object]", mentions) if (person := _object(item))] != [peer_id]
+        ):
+            return False
+        expected = _object(sent.get("message_reference"))
+        actual = _object(message.get("message_reference"))
+        if expected is None:
+            return actual is None
+        return (
+            actual is not None
+            and actual.get("message_id") == expected["message_id"]
+            and actual.get("channel_id") == channel_id
+            and actual.get("guild_id", self.guild_id) == self.guild_id
+        )
 
     async def _request(
         self,
@@ -724,6 +912,7 @@ class DiscordRest:
         scope: str,
         target: _Target,
         empty_success_id: str | None = None,
+        peer: tuple[str, str] | None = None,
     ) -> EffectResult:
         if not self._verified:
             return EffectResult(status="rejected", code="identity_not_verified")
@@ -761,10 +950,8 @@ class DiscordRest:
                     observed.settle("unknown")
                 raise
             else:
-                result = (
-                    EffectResult(status="succeeded", remote_id=empty_success_id)
-                    if status == HTTPStatus.NO_CONTENT and method == "PUT" and empty_success_id is not None
-                    else self._result(status, data)
+                result = self._result(
+                    status, data, empty_id=empty_success_id if method == "PUT" else None, peer=peer, sent=frozen_body
                 )
             self.journal.settle(claim, result)
             if observed is not None:
@@ -861,8 +1048,17 @@ class DiscordRest:
                 target="introduction",
             )
 
-    @staticmethod
-    def _result(status: int, data: Any) -> EffectResult:
+    def _result(
+        self,
+        status: int,
+        data: object,
+        *,
+        empty_id: str | None,
+        peer: tuple[str, str] | None,
+        sent: dict[str, Any],
+    ) -> EffectResult:
+        if status == HTTPStatus.NO_CONTENT and empty_id is not None:
+            return EffectResult(status="succeeded", remote_id=empty_id)
         resource = _object(data)
         if HTTPStatus.BAD_REQUEST <= status < HTTPStatus.INTERNAL_SERVER_ERROR:
             return EffectResult(status="rejected", code=f"http_{status}")
@@ -872,9 +1068,12 @@ class DiscordRest:
             and isinstance(resource.get("id"), str)
         ):
             try:
-                return EffectResult(status="succeeded", remote_id=_id(resource["id"]))
+                remote_id = _id(resource["id"])
             except DiscordRestError:
                 return EffectResult(status="unknown", code="invalid_response")
+            if peer is not None and not self._peer_delivery_matches(peer, sent, resource):
+                return EffectResult(status="unknown", remote_id=remote_id, code="peer_send_unconfirmed")
+            return EffectResult(status="succeeded", remote_id=remote_id)
         return EffectResult(
             status="unknown", code="invalid_response" if status < HTTPStatus.MULTIPLE_CHOICES else f"http_{status}"
         )

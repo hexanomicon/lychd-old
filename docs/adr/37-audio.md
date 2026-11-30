@@ -97,12 +97,13 @@ lyrics, singing, arrangement, and musical acceptance belong to Riffmaw rather th
 the same no-global-language and no-silent-translation law without turning a song generator into
 TTS.
 
-[Language Edition](../compositions/language-edition/index.md) owns an attributed timed-media language edition: aligned
-source and target words, casting, performance direction, dialogue timing, caption fit, and
-acceptance of a constrained language-track replacement. It may place STT, Translation, and TTS or
-human-performance steps in one Pattern, but that orchestration does not make Echo the application
-or Translation an ambient feature. Language Edition may alter only declared language tracks against a locked
-master; Broadcast retains editorial recutting, final assembly, and publication.
+[Atelier](../compositions/atelier/dubbing.md) owns timed language versions of video, including
+aligned words, casting, performance direction, dialogue timing, caption fit and acceptance. It
+can use Dubber to prepare candidate language tracks with admitted speech, Translation or human
+performance operations. Echo retains speech lifecycle facts. The locked-picture route may alter
+only declared language tracks. Atelier’s [video master](../compositions/atelier/master.md)
+route owns a changed picture edit or mix and accepts the successor master. Broadcast owns the
+separate publication decision.
 
 ## Capture and custody
 
@@ -263,7 +264,7 @@ application authority, classification, or consent.
 
 Echo's Resonance Session owns speech chronology. Applications retain their own records over
 that chronology: [Riffmaw](../compositions/riffmaw/sessions.md) may own a musical performance
-session and clock overlay, while Language Edition may own a language-edition timeline over exact
+session and clock overlay, while Atelier may own a language-edition timeline over exact
 speech attempts. Neither duplicates the capture, synthesis, delivery, or playback ledger. Every
 live route still follows Audio custody, transport, interruption, and uncertain-playback law;
 Echo does not absorb every application that carries sound.
@@ -271,7 +272,7 @@ Echo does not absorb every application that carries sound.
 [Avatar](../compositions/avatar/index.md) may use an authorized exact voice profile or derived
 artifact inside one profile or Morphe. Avatar can narrow purpose, audience, words, disclosure,
 retention, and revocation, but cannot create speaker authority, copy a Persona, widen the cloning
-grant, or claim that synthesized speech was played. Echo retains those lifecycle facts. Language Edition may
+grant, or claim that synthesized speech was played. Echo retains those lifecycle facts. Atelier may
 cast the same eligible reference for one exact language edition, but owns only role fit,
 pronunciation, timing, disclosure, and performance acceptance; it cannot widen either Avatar's
 presentation envelope or the underlying performer and voice-use authority.

@@ -13,7 +13,7 @@ The guitar's dry signal and the amp sound heard in the headphones are related, b
 
 `riffmaw.capture_take@2` begins after visible operator arming. Pin device/channel, driver/graph revisions, sample format/rate, clock epoch, latency/monitor path, dry/processed split, performer authority, retention, stop/cancel behavior, and byte/duration ceilings. Opening a DAW, attaching an instrument, or pairing a transmitter does not supply that admission.
 
-Channels sharing an interface can retain different owners. Speech intended for dialogue/transcription enters Echo and, for timed editions, Language Edition. Instrumental, sung, rapped, or musical-spoken-word material may enter Riffmaw. Simultaneous PCM capture merges none of their consent, custody, session, or acceptance.
+Channels sharing an interface can retain different owners. Speech intended for dialogue/transcription enters Echo and, for timed editions, Atelier. Instrumental, sung, rapped, or musical-spoken-word material may enter Riffmaw. Simultaneous PCM capture merges none of their consent, custody, session, or acceptance.
 
 ## Instrument and vocal tracking
 

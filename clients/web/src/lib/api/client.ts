@@ -391,6 +391,12 @@ export async function getNexusSnapshot(): Promise<NexusSnapshot> {
   return unwrap(await client.GET("/api/v1/nexus")) as NexusSnapshot;
 }
 
+export async function setNexusPresence(audienceId: string, availability: NonNullable<NexusSnapshot["presence"]>["sharing"]) {
+  return unwrap(await client.POST("/api/v1/nexus/presence", {
+    body: { audience_id: audienceId, availability }, headers: await csrfHeaders()
+  }));
+}
+
 export async function getNexusPlan(target: string): Promise<TransitionPlan> {
   return unwrap(
     await client.GET("/api/v1/nexus/plan", {

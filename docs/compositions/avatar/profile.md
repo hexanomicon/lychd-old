@@ -24,9 +24,9 @@ or refuse; an earlier binding remains unchanged. Each target separately admits i
 
 A cat, game character, or performer-inspired form may be a **Morphe** of the same Lich. It cannot claim separate memory, commitments, relationships, authority, or personhood. A requested change crossing those boundaries is refused by Avatar and needs an explicit Persona revision or distinct Persona from Mirror. Resemblance grants no performer authority; likeness and voice retain exact consent, licence, provenance, disclosure, and revocation.
 
-To choose a voice, first identify what is being chosen. Persona voice means discourse and orientation; acoustic voice means Echo capability or a synthesized artifact. Riffmaw owns singing, and Language Edition owns spoken timed performance. A Morphe narrows use of an eligible reference without manufacturing or upgrading any of these.
+To choose a voice, first identify what is being chosen. Persona voice means discourse and orientation; acoustic voice means Echo capability or a synthesized artifact. Riffmaw owns singing, and Atelier owns spoken timed performance. A Morphe narrows use of an eligible reference without manufacturing or upgrading any of these.
 
-The same distinction applies to language. Output locale selects wording already localized by its content owner or Language Edition. Morphe neither translates that wording nor changes discourse manner.
+The same distinction applies to language. Output locale selects wording already localized by its content owner or Atelier. Morphe neither translates that wording nor changes discourse manner.
 
 ## A changed form starts new work
 

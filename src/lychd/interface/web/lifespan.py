@@ -8,7 +8,7 @@ the application composition boundary and may import ``extensions.host``.
 from __future__ import annotations
 
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import ExitStack, asynccontextmanager
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, cast
 
@@ -107,6 +107,8 @@ async def altar_services_lifespan(app: Litestar) -> AsyncGenerator[None]:
     connected_queues: tuple[ManagedRunQueue, ...] = ()
     maintenance_stop = asyncio.Event()
     maintenance_tasks: list[asyncio.Task[None]] = []
+    presence_files = ExitStack()
+    presence = None
     try:
         soft_activation_guard = _soft_activation_guard_at_startup()
         await wait_for_host_reactor_idle(settings.orchestration.switching)
@@ -187,12 +189,26 @@ async def altar_services_lifespan(app: Litestar) -> AsyncGenerator[None]:
         # Publish the web-facing handle last: a partially warmed runtime is never
         # observable through app.state.
         app.state.services = services
+        if settings.server.web.presence is not None:
+            from lychd.system.services.colleague_presence import ColleaguePresence
+
+            presence = presence_files.enter_context(ColleaguePresence.open(settings.server.web.presence))
+            app.state.colleague_presence = presence
+            maintenance_tasks.append(asyncio.create_task(presence.maintain(), name="lychd-colleague-presence"))
         yield
     finally:
         from lychd.domain.cortex.substrate import reset_run_substrate
 
+        if presence is not None:
+            presence.fence()
+            app.state.pop("colleague_presence", None)
         effects = services.substrate.effects if services is not None else None
-        await _drain_process_work(app, maintenance_stop, maintenance_tasks, effects=effects)
+        try:
+            await _drain_process_work(app, maintenance_stop, maintenance_tasks, effects=effects)
+        finally:
+            if presence is not None:
+                await presence.stop()
+            presence_files.close()
         reset_run_substrate()
         try:
             if services is not None:
