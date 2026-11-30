@@ -1,1 +1,0 @@
-"""Local Atelier contracts."""

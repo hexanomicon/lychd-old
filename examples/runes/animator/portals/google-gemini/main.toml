@@ -1,4 +1,0 @@
-# ~/.config/lychd/runes/animator/portals/google-gemini/main.toml
-
-name = "google-gemini"
-api_key_secret_name = "portal_google_gemini_api_key"

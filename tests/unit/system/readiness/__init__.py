@@ -1,1 +1,0 @@
-"""Focused host-readiness verification."""

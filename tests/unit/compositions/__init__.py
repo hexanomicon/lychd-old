@@ -1,1 +1,0 @@
-"""Owner-specific Composition mechanisms."""

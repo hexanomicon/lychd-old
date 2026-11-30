@@ -1,0 +1,4 @@
+The Hexanomicon sigil (hexanomicon.png) and README illustration
+(lich-phylactery-cliparted.png) are the original project artwork introduced
+in “The Prophecy”, commit 9d9ce07eaf6d1365004f41df4d624e130ed015a2,
+on 11 December 2025. This edition retains the original image files.

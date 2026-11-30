@@ -5,7 +5,7 @@ body:
     attributes:
       value: |
         Explore open-ended proposals in [Ideas](https://github.com/hexanomicon/lychd/discussions/categories/ideas); use this form for a concrete change you can describe and scope.
-        See the [contribution guide](https://github.com/hexanomicon/lychd/blob/main/CONTRIBUTING.md) and [public contribution roadmap](https://github.com/hexanomicon/lychd/issues/52).
+        See the [contribution guide](https://github.com/hexanomicon/lychd/blob/main/CONTRIBUTING.md).
         Issues are public. Do not include credentials, private data or sensitive vulnerability details.
   - type: textarea
     id: problem
