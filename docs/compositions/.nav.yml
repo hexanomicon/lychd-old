@@ -15,6 +15,9 @@ nav:
           - atelier/assets.md
           - atelier/motion.md
           - atelier/package.md
+          - atelier/master.md
+          - atelier/dubbing.md
+          - atelier/short-video.md
       - Riffmaw:
           - riffmaw/index.md
           - riffmaw/sources.md
@@ -27,8 +30,6 @@ nav:
           - riffmaw/sound.md
           - riffmaw/sync.md
           - riffmaw/package.md
-      - Language Edition:
-          - language-edition/index.md
       - Foundry:
           - foundry/index.md
           - foundry/project.md
@@ -41,9 +42,7 @@ nav:
           - broadcast/index.md
           - broadcast/sources.md
           - broadcast/script.md
-          - broadcast/sound.md
-          - broadcast/edit.md
-          - broadcast/render.md
+          - broadcast/distribution.md
           - broadcast/release.md
   - Stewardship & Acquisition:
       - stewardship-and-acquisition/index.md

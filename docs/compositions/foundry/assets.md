@@ -7,7 +7,7 @@ icon: material/treasure-chest-outline
 
 A visual asset can be approved by its director and still fail an engine import. Foundry judges the target use and preserves the producer's exact material so a technical failure can return as evidence rather than become a silent source repair.
 
-`game.import_asset_bundle@3` admits `VisualAssetBundle@1`, `MusicAssetBundle@1`, and optional `TimedLanguageAssetBundle@2` against project roles, target, formats, rights, and spatial/temporal limits. Source manifests remain with Atelier, Riffmaw, Language Edition, or their exact producer. Foundry owns the engine-native imports and caches.
+`game.import_asset_bundle@3` admits `VisualAssetBundle@1`, `MusicAssetBundle@1`, and optional `TimedLanguageAssetBundle@2` against project roles, target, formats, rights, and spatial/temporal limits. Source manifests remain with Atelier, Riffmaw, or their exact producer. Foundry owns the engine-native imports and caches.
 
 ## Source to engine derivative
 
@@ -27,7 +27,7 @@ For motion, begin with the exact accepted animation. Admission pins its target F
 
 A `.schem` or block grid can enter a project/map asset. Live placement still requires a [Blockworld mission](../blockworld/mission.md), its epoch, lease, inventory, Sentinel, and receipts. A Suite can correlate handoffs and Runs but cannot merge member databases, Sigils, secrets, sessions, approvals, budget judgment, or release authority.
 
-An [Atelier studio](../products-and-suites.md#atelier-riffmaw-language-edition-and-broadcast)
+An [Atelier studio](../products-and-suites.md#atelier-riffmaw-and-broadcast)
 could propose generated material during play. Its creative acceptance and engine import do not
 prove live activation. A future hotload contract must bind the exact target-runtime state, reject
 stale outputs, distinguish acknowledged, partial, unknown, and reverted application, and preserve

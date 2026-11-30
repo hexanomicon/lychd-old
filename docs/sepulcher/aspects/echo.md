@@ -79,11 +79,11 @@ technical effect owner.
 
 An application can use a speaking voice while continuing to own the work that voice serves.
 [Riffmaw](../../compositions/riffmaw/index.md) owns sung and otherwise musical performance;
-[Language Edition](../../compositions/language-edition/index.md) owns casting, linguistic adaptation,
-timing, captions, and acceptance for one timed-language edition; [Avatar](../../compositions/avatar/index.md)
-may reference an exact eligible acoustic voice inside a presentation profile; and
-[Broadcast](../../compositions/broadcast/index.md) owns canonical source words, editorial relation,
-and publication. Echo supplies the speech contracts and lifecycle facts each work needs. The
+[Atelier](../../compositions/atelier/dubbing.md) owns casting, linguistic adaptation,
+timing, captions, and acceptance for a timed language version. Atelier also places accepted
+narration against picture and mixes the video master. [Avatar](../../compositions/avatar/index.md)
+may reference an exact eligible acoustic voice inside a presentation profile. [Broadcast](../../compositions/broadcast/index.md) owns source words,
+claims and editorial release. Echo supplies the speech contracts and lifecycle facts each work needs. The
 application references exact Echo attempts and artifacts, so its account can follow capture,
 synthesis, delivery, and playback without maintaining a second version of that chronology.
 

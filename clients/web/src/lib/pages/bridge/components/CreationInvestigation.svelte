@@ -6,7 +6,8 @@
   import PageHeader from "$lib/components/shared/PageHeader.svelte";
   import { altarNavigationContext, type AltarNavigation } from "$lib/navigation/instruments";
   import {
-    emptyDraft, initialIntakeState, InvestigationIntake, investigationHref, investigationSelection, prepareRequest, utf8Bytes
+    emptyDraft, initialIntakeState, InvestigationIntake, investigationHref, investigationSelection,
+    parseInvestigationDraft, prepareRequest, utf8Bytes
   } from "$lib/pages/bridge/state/creation/intake";
 
   let { caseId, onSelect }: { caseId: string | null; onSelect: (id: string | null) => void } = $props();
@@ -15,6 +16,8 @@
   let intakeState = $state.raw(initialIntakeState());
   let errors = $state.raw<string[]>([]);
   let submitted = $state(false);
+  let draftPaste = $state("");
+  let importError = $state("");
   let errorHeading = $state<HTMLHeadingElement | undefined>();
   let intakeHeading = $state<HTMLHeadingElement | undefined>();
   let discardHeading = $state<HTMLHeadingElement | undefined>();
@@ -27,6 +30,8 @@
   const busy = $derived(intakeState.phase === "submitting" || intakeState.phase === "checking");
   const report = $derived(caseId === null || intakeState.caseId === caseId ? intakeState.report : null);
   const sourceBytes = $derived(draft.sources.reduce((sum, source) => sum + utf8Bytes(source.text), 0));
+  const hasQuestionOrCriteria = $derived(!!draft.question ||
+    draft.criteria.some((criterion) => criterion.id || criterion.predicate));
   const hasDraft = $derived(!!(draft.repository || draft.baseRevision || draft.digest || draft.question ||
     draft.sources.some((source) => source.name || source.text) || draft.criteria.some((criterion) => criterion.id || criterion.predicate) ||
     draft.nonGoals.length || draft.omissions.length));
@@ -60,6 +65,21 @@
     onSelect(prepared.request.request_id);
     await pending;
   }
+  function importInvestigationDraft() {
+    if (busy || submitted || hasQuestionOrCriteria) return;
+    const proposal = parseInvestigationDraft(draftPaste);
+    if (!proposal) {
+      importError = "Use a creation.investigation-draft@1 JSON object with a question and one to four criteria.";
+      return;
+    }
+    draft.question = proposal.question;
+    draft.criteria = proposal.criteria.map((predicate, index) => ({
+      key: `criterion-${nextRow++}`, id: `criterion-${index + 1}`, predicate
+    }));
+    draft.publicMaterial = false;
+    draftPaste = "";
+    importError = "";
+  }
   function closeDiscardReview() {
     discardReviewOpen = false;
     discardReturnFocus = undefined;
@@ -89,7 +109,8 @@
   }
   async function resetForDifferent() {
     closeDiscardReview();
-    intake.startDifferent(); draft = emptyDraft(); submitted = false; errors = []; onSelect(null);
+    intake.startDifferent(); draft = emptyDraft(); submitted = false; errors = [];
+    draftPaste = ""; importError = ""; onSelect(null);
     await tick();
     if (intakeHeading?.isConnected) intakeHeading.focus();
   }
@@ -154,6 +175,16 @@
       {#if errors.length}
         <div role="alert"><h2 bind:this={errorHeading} tabindex="-1">Check the request</h2><ul>{#each errors as error (error)}<li>{error}</li>{/each}</ul></div>
       {/if}
+      <details>
+        <summary>Import investigation draft</summary>
+        <p>Fill in a proposed question and criteria before selecting public sources and submitting.</p>
+        {#if hasQuestionOrCriteria}<p>Clear the question and criteria before importing.</p>{/if}
+        <label>Investigation draft JSON <textarea rows="4" bind:value={draftPaste}
+          disabled={busy || submitted || hasQuestionOrCriteria} spellcheck="false"></textarea></label>
+        <button class="rune-btn" type="button" disabled={busy || submitted || hasQuestionOrCriteria || !draftPaste}
+          onclick={importInvestigationDraft}>Fill question and criteria</button>
+        {#if importError}<p role="alert">{importError}</p>{/if}
+      </details>
       <fieldset disabled={busy || submitted}>
         <legend>Declared target</legend>
         <label>Repository <input bind:value={draft.repository} autocomplete="off" spellcheck="false" /></label>

@@ -50,6 +50,42 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe("Bridge Creation investigation focus", () => {
+  it("fills an inert proposal and requires a fresh public declaration and explicit protected submit", async () => {
+    post.mockRejectedValue(new ApiError("forbidden", 403));
+    render(CreationInvestigation, { caseId: null, onSelect: vi.fn() });
+    await fireEvent.click(screen.getByText("Import investigation draft"));
+    const paste = screen.getByLabelText("Investigation draft JSON");
+    const fillDraft = screen.getByRole("button", { name: "Fill question and criteria" });
+    const proposal = { kind: "creation.investigation-draft@1",
+      question: "Does the patch preserve intent?", criteria: ["Cite the invariant."] };
+    await fireEvent.input(paste, { target: { value: JSON.stringify({ ...proposal, grant: "runs:submit" }) } });
+    await fireEvent.click(fillDraft);
+    expect(screen.getByRole("alert").textContent).toContain("creation.investigation-draft@1");
+    expect(screen.getByLabelText(/^Question/)).toHaveProperty("value", "");
+
+    const declaration = screen.getByRole("checkbox", { name: "I confirm every supplied item is public material." });
+    await fireEvent.click(declaration);
+    await fireEvent.input(paste, { target: { value: JSON.stringify(proposal) } });
+    await fireEvent.click(fillDraft);
+    expect(screen.getByLabelText(/^Question/)).toHaveProperty("value", proposal.question);
+    expect(screen.getByLabelText(/^Criterion predicate/)).toHaveProperty("value", proposal.criteria[0]);
+    expect(screen.getByLabelText("Source text")).toHaveProperty("value", "");
+    expect(declaration).toHaveProperty("checked", false);
+    expect(post).not.toHaveBeenCalled();
+
+    for (const [label, value] of [["Repository", "public/example"], ["Base revision", "main"],
+      ["Tree or patch digest", "a".repeat(40)], ["Source name", "patch.diff"], ["Source text", "+return 1\n"]]) {
+      await fireEvent.input(screen.getByLabelText(label!), { target: { value } });
+    }
+    await fireEvent.click(declaration);
+    await fireEvent.submit(screen.getByRole("form", { name: "Public-source investigation" }));
+    await screen.findByRole("heading", { name: "Admission unconfirmed" });
+    expect(post).toHaveBeenCalledOnce();
+    expect(post.mock.calls[0]?.[0]).toMatchObject({ question: proposal.question,
+      criteria: [{ id: "criterion-1", predicate: proposal.criteria[0] }] });
+    expect(read).not.toHaveBeenCalled();
+  });
+
   it("submits one explicit immutable request and links its retained report to the exact Run", async () => {
     post.mockImplementation(async (request: InvestigationRequest) => ({ ...view(request.request_id), request }));
     const onSelect = vi.fn(); render(CreationInvestigation, { caseId: null, onSelect });

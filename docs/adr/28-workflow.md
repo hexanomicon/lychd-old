@@ -134,10 +134,10 @@ semantics and revision; Spellweaver owns registration, placement, resolution, an
 not linguistic truth or application acceptance. The Composition placing it retains the source and
 attributed derivative and owns fit for its domain.
 
-For example, [Language Edition](../compositions/language-edition/index.md) may place Translation inside a timed-media
-language edition while retaining scene, speaker, glossary, timing, and localization judgment.
-Another application may place the same exact contract under different records and finish law
-without inheriting Language Edition's project or becoming part of a global Translation workflow.
+For example, [Atelier](../compositions/atelier/dubbing.md) may use Dubber to prepare timed
+dialogue and place Translation where the score calls for it. Atelier retains the source, scene,
+speaker, glossary, timing, and localization judgment. Another application may reuse the same
+tool under its own records and acceptance rules.
 
 ### Progressive finish and forward continuation
 

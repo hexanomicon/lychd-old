@@ -95,7 +95,7 @@ OpenVoice. Qualify the exact base engine, converter, weights and permission to u
 voice separately.
 
 The study would evaluate conversion as a separate operation alongside
-[Echo's first engine profile](echo.md#first-engine-profile). [Language Edition](../../compositions/language-edition/index.md#one-bounded-language-edition-road)
+[Echo's first engine profile](echo.md#first-engine-profile). [Atelier](../../compositions/atelier/dubbing.md)
 would still judge casting, performance, timing and disclosure for an edition. An
 [Avatar profile](../../compositions/avatar/profile.md) could reference an eligible acoustic voice.
 

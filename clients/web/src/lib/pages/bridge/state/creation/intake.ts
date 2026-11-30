@@ -30,6 +30,21 @@ const boundedText = (max: number) => unicode.refine(
   (value) => value.trim().length > 0 && utf8Bytes(value) <= max,
   `Use nonblank text of at most ${max} UTF-8 bytes.`
 );
+const draftText = (max: number) => boundedText(max).refine((value) => !/[\p{Cc}\p{Cf}]/u.test(value));
+const investigationDraftSchema = z.strictObject({
+  kind: z.literal("creation.investigation-draft@1"),
+  question: draftText(512),
+  criteria: z.array(draftText(192)).min(1).max(4)
+});
+export function parseInvestigationDraft(raw: string): z.infer<typeof investigationDraftSchema> | null {
+  if (raw.length > 4096 || utf8Bytes(raw) > 4096) return null;
+  try {
+    const result = investigationDraftSchema.safeParse(JSON.parse(raw));
+    return result.success ? result.data : null;
+  } catch {
+    return null;
+  }
+}
 const sourceSchema = z.object({
   name: unicode.refine((name) => name.length > 0 && utf8Bytes(name) <= 128 &&
     !/[:\\\0]/.test(name) && name.split("/").every((part) => part !== "" && part !== "." && part !== ".."),

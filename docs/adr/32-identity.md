@@ -54,7 +54,7 @@ or revocation epoch; future Mirror keys may not pretend `Sigil.id` exists.
 Persona **voice** means declared discourse, commitments, manner, and orientation. It is not an
 acoustic voice profile, synthesized speech artifact, musical vocal, dubbed performance, or
 presentation asset. Echo retains acoustic and speech-lifecycle facts; Riffmaw musical performance;
-Language Edition timed-language performance; and Avatar the eligible presentation selection that may
+Atelier timed dialogue and narration; and Avatar the eligible presentation selection that may
 reference any exact permitted artifact. Avatar's Morphe may select presentation style and an
 already eligible output locale; it cannot select or rewrite Persona discourse manner, translate
 text, or turn localized wording into identity.

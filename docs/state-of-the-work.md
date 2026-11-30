@@ -134,6 +134,8 @@ The combined migration source keeps lineage `0015`–`0020`, then appends disclo
 `0024`, dictation custody at `0025`, and approved private vocabulary at `0026`.
 The [naming migration](https://github.com/hexanomicon/lychd/blob/main/src/lychd/db/migrations/versions/0027_primus_naming.py)
 follows at `0027` and adds the table for accepted [names](#primus-naming).
+The [paired Intercom inbox migration](https://github.com/hexanomicon/lychd/blob/main/src/lychd/db/migrations/versions/0028_intercom_inbox.py)
+follows at `0028` and retains incoming tasks and spent request signatures.
 Reconciling that source does not renew either the 21 October production observation or the imported
 22–23 October peer and companion observations. Their source maps, migration identities,
 dependencies, and limits remain dated evidence. Qualification of the current combined source
@@ -1353,8 +1355,7 @@ without destroying the conversation. Source-development Canvas opens that shell 
 makes no protected Bridge/status requests until an explicit connection. Production
 authentication remains intact.
 
-**Boundary — Not yet:** The shared Atlas ontology, provenance-bearing séance map, and generalized
-memory curation remain design work. The dock supplies no new model context or attachment
+**Boundary — Not yet:** General ontology authoring, automatic relationship discovery and cross-session memory consolidation remain design work. The séance map displays explicit source relationships and retained material. The dock supplies no new model context or attachment
 admission, global conversation merge, cross-instance history, durable browser draft storage or
 execution authority. Séances supplies no automatic analysis, durable working-material store,
 private conversation-to-Archive intake, or Persona authoring. Viewing a page is not transmitting
@@ -1564,9 +1565,8 @@ Consent, other castings or public-note browser acceptance.
 
 **Boundary — Not yet:** There is no ordinary installed production-browser receipt, durable cross-process event/token
 delivery, general multi-approval, Attention, or notification channel. Bridge admits text,
-including reviewed or explicitly auto-sent [dictation](#audio-admission). No focused Circle
-workspace composes Scroll, active Spell placement,
-Context/authority, capability, and evidence projections.
+including reviewed or explicitly auto-sent [dictation](#audio-admission). The per-turn status
+and Orb menu in the [Bridge design](divination/altar/bridge.md#the-bridge-workspace) are proposed.
 Selected-session turns and model history still hydrate that one conversation. There is no general
 storage quota or retention policy; archive paging and stream limits do not bound every retained
 payload or protect against a hostile authenticated operator.
@@ -1582,8 +1582,8 @@ they do not qualify production deployment or live effects.
 **Evidence**
 
 - **Source:** [Bridge controller](https://github.com/hexanomicon/lychd/blob/main/src/lychd/interface/web/bridge.py), [Bridge client](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/pages/bridge/components/BridgeView.svelte), [Altar shell](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/shell/components/AltarShell.svelte), and [Context assembly](https://github.com/hexanomicon/lychd/blob/main/src/lychd/domain/cortex/context.py), with [native review resolution](https://github.com/hexanomicon/lychd/blob/main/src/lychd/domain/web/consent_reviews.py) and [binding migration](https://github.com/hexanomicon/lychd/blob/main/src/lychd/db/migrations/versions/0010_native_consent_binding.py).
-- **Source:** [Circle Run disclosure](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/pages/bridge/components/CircleRun.svelte)
-- **Verification:** [Circle identity/action tests](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/pages/bridge/components/CircleRun.test.ts)
+- **Source:** [Turn status and Run menu](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/pages/bridge/components/TurnRunMenu.svelte)
+- **Verification:** [Turn identity and Run menu tests](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/pages/bridge/components/TurnRunMenu.test.ts)
 - **Verification:** [Configured composer projection tests](https://github.com/hexanomicon/lychd/blob/main/tests/web/test_bridge_composer.py)
 - **Verification:** [Bridge tests](https://github.com/hexanomicon/lychd/blob/main/tests/web/test_bridge.py), [archive tests](https://github.com/hexanomicon/lychd/blob/main/tests/web/test_bridge_archive.py), [stream admission tests](https://github.com/hexanomicon/lychd/blob/main/tests/web/test_bridge_stream_budget.py), [PostgreSQL archive receipts](https://github.com/hexanomicon/lychd/blob/main/tests/integration/test_db_consent_pg.py), and [client recovery tests](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/pages/bridge/components/BridgeView.test.ts), [initial read recovery tests](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/components/shared/InstrumentReadRecovery.test.ts), [shell navigation tests](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/pages/bridge/components/BridgeShellNavigation.test.ts), [client review tests](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/components/shared/ConsentCard.test.ts), and [decision transport tests](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/api/client.test.ts), plus [complete-history tests](https://github.com/hexanomicon/lychd/blob/main/tests/unit/domain/cortex/test_context.py), [native binding tests](https://github.com/hexanomicon/lychd/blob/main/tests/codex/test_native_consent.py), and [reviewer and decision tests](https://github.com/hexanomicon/lychd/blob/main/tests/web/test_native_consent_review.py).
 - **Law:** [Frontend](./adr/15-frontend.md), [Context](./adr/21-context.md), and [native Consent review](./adr/25-hitl.md#required-review-for-native-actions)
@@ -1611,6 +1611,12 @@ Preview loading belongs to its target, and closing the preview fences late respo
 uncertain request identities remain visible; selecting another preview preserves the previous
 ticket. Containment and no-op conditions explicitly disable the transition action.
 
+The optional POSIX [colleague panel](divination/altar/nexus.md#see-which-colleagues-welcome-requests)
+shares Ready or Busy for a bounded session. An operator-provisioned replica carries short-lived,
+pair-authenticated observations. The local two-owner demonstration uses a shared temporary directory.
+Independent-host replication and real colleague hardware await verification. Operators can already
+exchange a public work request through the separately enrolled [Intercom receiver](#a2a-intercom).
+
 **Boundary — Not yet:** Only request admission is durable. Transition observations lack a durable
 owner, complete history, cross-process projection, restart recovery, and production-browser
 receipt. Durable admission prevents duplicate launch, but a lost ticket cannot prove the outcome
@@ -1619,6 +1625,8 @@ topology measurement and no configuration editor.
 
 **Evidence**
 
+- **Source:** [Colleague presence](https://github.com/hexanomicon/lychd/blob/main/src/lychd/system/services/colleague_presence.py) and [two-owner demonstration](https://github.com/hexanomicon/lychd/blob/main/scripts/nexus_colleagues_demo.py)
+- **Verification:** [Paired Nexus cases](https://github.com/hexanomicon/lychd/blob/main/tests/web/test_colleague_presence.py) and [availability controls](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/pages/nexus/components/NexusColleagues.test.ts)
 - **Source:** [Nexus controller](https://github.com/hexanomicon/lychd/blob/main/src/lychd/interface/web/nexus.py)
 - **Verification:** [Nexus tests](https://github.com/hexanomicon/lychd/blob/main/tests/web/test_nexus.py) and [client transition tests](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/pages/nexus/components/NexusView.test.ts)
 - **Source:** [Native ownership map](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/pages/nexus/components/NexusMap.svelte), [typed projection](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/pages/nexus/state/map.ts), and [selected properties](https://github.com/hexanomicon/lychd/blob/main/clients/web/src/lib/pages/nexus/components/NexusProperties.svelte)
@@ -1689,8 +1697,12 @@ lifecycle, graph-failure, editor or general accessibility acceptance.
 **State:** Partial
 
 **Proved now:** The Portfolio publishes application contracts and worked examples. An editor can
-follow [Broadcast](./compositions/broadcast/index.md) from source to a publication candidate on
-paper. Its Patterns have no executable registration. For working examples, compare Creation
+follow [Atelier](./compositions/atelier/master.md) to an accepted local videomaster and
+[Broadcast](./compositions/broadcast/distribution.md) from that master to a distribution
+candidate on paper. Atelier’s [dubbing contract](./compositions/atelier/dubbing.md) describes
+using Dubber to prepare dialogue for a finished video. The dubbing tool and language-version
+Pattern remain design targets, as do executable registrations for the master and distribution
+Patterns. For working examples, compare Creation
 and Scavenger below with the [Blockworld experiments](#blockworld-experiments),
 [Reach operator profiles](#reach-operator-profiles), and the [Android client](#companion-android-client).
 
@@ -2300,6 +2312,18 @@ categories, channels and explicit-id patches. Single-attempt REST and content-fr
 records fence uncertainty across restarts. Source tests cover policy, protocol, native execution,
 SDK registration, plan ordering, concurrent custody, expiry, reconciliation and no blind retry.
 
+The separate [operator-started bot exchange](./compositions/reach/operator.md#talk-to-a-selected-discord-bot)
+binds one guild text channel and one verified peer. The local model appraises an invitation
+before the first send, and its interest and contribution judgments govern continuation without
+a turn count. Direct reply
+binding, exact outbound mentions, scope fencing and a dialogue exceeding the rolling context
+window have [transport fixture coverage](https://github.com/hexanomicon/lychd/blob/main/tests/unit/cli/test_reach_peer_dialogue.py).
+The experiment has no live qualification and does not change ordinary Gateway admission.
+An optional private draft records one question and criteria after an admitted peer reply.
+Bridge can prefill those fields. The authenticated local operator supplies and declares
+the public material and submits through the existing Creation authority boundary.
+The draft grants no execution permission.
+
 An explicit private conversation profile selects one static persona and exact local
 `Qwen3.8-27B` binding while document search remains the default. Each OCI-only
 `reach.operator_converse@9` Run obtains an exact Dispatcher Chat lease without tools. Its
@@ -2598,7 +2622,7 @@ separately scoped.
 - **Law:** [Explicit Reach research profile](./adr/30-webcrawler.md#explicit-reach-operator-research-profile) and [separate operator authority](./adr/38-iam.md#trusted-local-scout-profile).
 - **Topic:** [Discord operator profile](./compositions/reach/operator.md)
 
-### Offline music and Comfy engineering probes {#music-comfy-engineering-probes}
+### Offline music, Comfy and local video probes {#music-comfy-engineering-probes}
 
 **State:** Partial
 
@@ -2614,6 +2638,13 @@ and retains bounded immutable artifacts with partial-download receipts. Determin
 supports explicit digest-verified repair after interrupted file installation, without HTTP or
 receipt identity changes. Unpinned staging blocks refetch. Focused tests exercise real
 DawDreamer 0.9.0 audio and MockTransport Comfy failure paths.
+
+The Comfy runner accepts a caller-retained occurrence UUID to recover the exact preparation
+after a lost reply. A separate local operator command selects one whole-second MP4 cut up to
+180 seconds, burns in a literal caption in a supplied TrueType font, and can replace the audio
+with a WAV from time zero. It checks the resulting picture frame count, duration and expected
+streams, and publishes a new file without overwriting an existing candidate. This supplies
+one executable editing step in the short-video example.
 
 **Boundary — Not yet:** These are finite engineering mechanisms, not a native Riffmaw or Atelier
 application, canonical musical project, registered Pattern, Invocation, ServiceJob, media custody
@@ -2631,6 +2662,9 @@ the proposed general job interface.
 - **Source:** [Recipe contracts](https://github.com/hexanomicon/lychd/blob/main/src/lychd/compositions/riffmaw/offline/models.py), [guarded edits](https://github.com/hexanomicon/lychd/blob/main/src/lychd/compositions/riffmaw/offline/recipe.py), [offline worker](https://github.com/hexanomicon/lychd/blob/main/src/lychd/system/services/music_probe.py), [audition](https://github.com/hexanomicon/lychd/blob/main/src/lychd/compositions/riffmaw/offline/audition.py), [Comfy attempt contracts](https://github.com/hexanomicon/lychd/blob/main/src/lychd/domain/comfy_probe.py), [Comfy probe](https://github.com/hexanomicon/lychd/blob/main/src/lychd/system/services/comfy_probe.py), and [development runner](https://github.com/hexanomicon/lychd/blob/main/scripts/music_probe.py)
 - **Verification:** [Recipe tests](https://github.com/hexanomicon/lychd/blob/main/tests/unit/compositions/test_riffmaw_offline.py), [runner tests](https://github.com/hexanomicon/lychd/blob/main/tests/unit/compositions/test_music_probe_cli.py), [audition boundary tests](https://github.com/hexanomicon/lychd/blob/main/tests/unit/compositions/test_music_audition.py), [native audio tests](https://github.com/hexanomicon/lychd/blob/main/tests/unit/system/services/test_music_probe.py), and [Comfy protocol tests](https://github.com/hexanomicon/lychd/blob/main/tests/unit/system/services/test_comfy_probe.py)
 - **Topic:** [Riffmaw Workbench](./compositions/riffmaw/workbench.md)
+- **Source:** [Single-clip render command](https://github.com/hexanomicon/lychd/blob/main/scripts/short_video_cut.py)
+- **Verification:** [Cut, timing and no-overwrite cases](https://github.com/hexanomicon/lychd/blob/main/tests/unit/compositions/test_short_video_cut.py)
+- **Topic:** [Three-minute commission and local cut](./compositions/atelier/short-video.md)
 - **Law:** [Backend package boundaries](./adr/11-backend.md), [Workers](./adr/14-workers.md), and [Workflow](./adr/28-workflow.md)
 
 ### Companion Android Client {#companion-android-client}
@@ -4012,16 +4046,37 @@ under that receipt's original migration identities. The merged source now uses `
 the historical observation does not qualify this changed migration closure.
 The lab's delivery queue is process-owned; these trials do not qualify a SAQ broker.
 
-**Boundary — Not yet:** There is no incoming LychD A2A server, durable receiving inbox, discovery,
-callback, artifact fetch, streaming, private-input Cut transport,
-voice/Context anonymization, automatic fallback or normal-boot activation. An operator's public
-assertion is neither PII detection nor proof text was never pasted. Unsigned stock SDK routes
-cannot satisfy the required extension.
+An explicitly started, private IPv4 listener accepts an enrolled sender's signed public task.
+The receiver assigns an ID after PostgreSQL admission. Its operator can inspect the request,
+start it, decline it or complete it with approved public text. The Atelier schema admits a
+short-video recipe, script and requested duration for human review.
+
+On 19 November 2026, separate LychD sender and receiver processes used pinned TLS over loopback
+and separate databases on disposable PostgreSQL 18.6 at migration `0028`. After receiver and
+sender restarts, an authorized poll returned the original working task and later its exact
+approved text. In a second submission the client discarded the unread reply after receiver
+commit. The receiver operator found one task by the sender's original ID. The sender retained
+one charged submission, reported an unknown outcome and refused to poll without a receiver ID.
+The Atelier trial exercised review, cancellation, rejection, malformed input and a closed intake
+window. A brief scheduled twelve hours ahead was admitted immediately. Early and late starts
+left the task submitted. An on-time start survived a receiver restart, and withdrawal of the
+invitation released the idle listener port. The sender retained its configured 18-hour task
+lifetime. Concurrent submissions converged to one task. A physical replay and changed-content
+reuse were refused. The migrated catalog matched ORM metadata and downgrade refused retained custody.
+
+**Boundary — Not yet:** Operation between independent hosts, public ingress, discovery, callbacks,
+artifact fetch, streaming, private-input Cut transport, voice/Context anonymization, automatic fallback and normal-boot
+activation await qualification. The receiver accepts work for manual review. Native render execution,
+delivery of media bytes and browser task controls remain separate work. The sender relies on the
+operator's public-source assertion. Automatic PII detection and verification of pasted material
+remain outside that declaration. Unsigned stock SDK routes cannot satisfy the required extension.
 
 **Evidence**
 
 - **Topic:** [Intercom operator session](./sepulcher/intercom.md)
 - **Source:** [Task service](https://github.com/hexanomicon/lychd/blob/main/src/lychd/system/services/intercom.py), [wire admission and HTTPS](https://github.com/hexanomicon/lychd/blob/main/src/lychd/system/services/intercom_http.py), [custody store](https://github.com/hexanomicon/lychd/blob/main/src/lychd/db/intercom.py), and [operator entry](https://github.com/hexanomicon/lychd/blob/main/scripts/intercom_lab.py)
+- **Source:** [Receiver operator commands](https://github.com/hexanomicon/lychd/blob/main/scripts/intercom_receive.py), [paired listener](https://github.com/hexanomicon/lychd/blob/main/src/lychd/system/services/intercom_receiver.py), [durable inbox](https://github.com/hexanomicon/lychd/blob/main/src/lychd/db/intercom_inbox.py), and [Atelier brief schema](https://github.com/hexanomicon/lychd/blob/main/src/lychd/compositions/atelier/brief.py)
+- **Verification:** [Receiver PostgreSQL custody and migration cases](https://github.com/hexanomicon/lychd/blob/main/tests/integration/test_intercom_inbox_pg.py), [listener and invitation tests](https://github.com/hexanomicon/lychd/blob/main/tests/unit/system/services/test_intercom_receiver.py), and [Atelier start-window cases](https://github.com/hexanomicon/lychd/blob/main/tests/unit/compositions/test_atelier_brief.py)
 - **Verification:** [Protocol and receipt](https://github.com/hexanomicon/lychd/tree/main/tests/unit/domain/intercom), [real cryptography and parser](https://github.com/hexanomicon/lychd/blob/main/tests/unit/system/services/test_intercom_http.py), [authority and lifecycle](https://github.com/hexanomicon/lychd/blob/main/tests/unit/system/services/test_intercom.py), [PostgreSQL custody](https://github.com/hexanomicon/lychd/blob/main/tests/integration/test_intercom_pg.py), and [migration](https://github.com/hexanomicon/lychd/blob/main/tests/integration/test_intercom_migrations_pg.py)
 - **Verification:** [Bounded manual peer receipt](https://github.com/hexanomicon/lychd/blob/main/tests/fixtures/intercom/operator-public-source.json)
 - **Source:** [Native peer Run service](https://github.com/hexanomicon/lychd/blob/main/src/lychd/system/services/peer_runs.py), [Graph station](https://github.com/hexanomicon/lychd/blob/main/src/lychd/agents/workflows/native_public_peer.py), and [explicit native lab](https://github.com/hexanomicon/lychd/blob/main/scripts/intercom_native_lab.py)
