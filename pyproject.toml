@@ -45,7 +45,7 @@ dependencies = [
     "http-sf==1.5.0", # exact Intercom structured-field parser contract
     "httpx2>=2.16.0,<3",
     "jinja2>=3.1.6",
-    "litestar[sqlalchemy,structlog,pydantic,opentelemetry]>=2.24.0,<3", # v3 migration not audited
+    "litestar[sqlalchemy,structlog,pydantic,opentelemetry]>=2.25.0,<3", # v3 migration not audited
     "litestar-granian>=0.17.0",
     "litestar-saq>=0.5.3",
     "pgvector>=0.5.1",
